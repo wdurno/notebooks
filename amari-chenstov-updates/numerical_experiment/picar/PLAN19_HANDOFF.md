@@ -1,5 +1,502 @@
 # Plan 19 Handoff: Phase 3 Development
 
+## Current: Fix 7 Complete; GPU Free (2026-11-28)
+
+**Phase 3 Fix 7 is complete: 32/32 units sealed.** Direct host-GPU session
+3379 exited successfully, and `nvidia-smi` shows no compute process. Do not
+resume training, start Phase 4, or run the historical workers below. Canonical
+root: `cache/numerical_experiment/picar/phase3/incumbent-fix7-v6`; log:
+`incumbent-fix7-v6-closeout.log` in phase3. Source summaries and U's handoff
+references are in the completed orchestration summary.
+
+| Fresh panel | I | U | G |
+| --- | ---: | ---: | ---: |
+| Initial A | 1/8 | 1/8 | 2/8 |
+| Moderate A | 3/8 | 3/8 | 2/8 |
+
+U selected epoch zero and preserved I's exact fresh success/failure sets. G
+rescued one initial-A layout but lost one moderate-A success; it was withheld
+from a ready export by the review frozen **before** fresh assessment. Its
+partial imitation improvement did not establish useful immediate left/right
+cue following. Motion/recording review suggests a leftward bias, not reliable
+spatial navigation. One-decision probes do not test sustained instructions.
+There is one fitted initialization per condition, no sample-savings inference
+and no online-learning campaign in this repair.
+
+**U only** has a completed critic/Fisher handoff, explicitly a baseline control.
+Its actor was preserved; exactly 830 unique training histories (515 original
++315 new) entered the initial Fisher once, with no pi decay. Validation has
+206 histories, disjoint by ID/episode. Raw Fisher-diagonal recomputation
+matched exactly; compressed-diagonal relative error is 7.07e-7. Do not claim
+critic/Fisher statistical optimality from those numerical checks.
+
+The sealed active ledger is **3.885 h**, including all failed versions/support
+probes once and excluding user pauses; post-run CPU checks/reporting add a few
+minutes. All six version directories total about **4.14 GB**. Independent
+audit verified **53 receipts/checkpoint payloads**, **30 fresh videos**, all
+**68 historical notebook cells**, unchanged theory and the archived executed
+producer. Audit: `incumbent-fix7-v6-integrity-check.json` in phase3.
+
+The final report is `numerical_experiment/picar/plan19_results.ipynb`, with
+progress near the top and the chronological Fix 7 conclusion at the bottom.
+Selected-fit plots and a small paired win/loss table are prominent; earlier
+fits, full receipts, critic health and the outcome gallery are collapsed.
+Regenerate with the ordinary `...picar_initialization_repair report` command.
+
+A **post-run metadata-only safety correction** changed `campaign.py` after
+the executed producer was archived: completed `--resume` now verifies/returns
+the sealed result without model/source replay or metadata writes, and reuse
+indices are write-once/configuration-checked. Numerical sources/settings and
+all completed artifacts are unchanged. The archived V6 campaign is the
+executed producer; current campaign differs only in this CLI/artifact safety
+path. Completed readback was tested successfully without CUDA. The closing
+suite passed 171 targeted tests (Fix 7 plus existing coaching reporting), with
+additional presentation-only tests rerun after final plot cleanup. Earlier
+active-session entries below are historical.
+
+Final metadata readback proof is `incumbent-fix7-v6-readback-check.json`; the
+final rendered-notebook check is `incumbent-fix7-v6-final-report-check.json`,
+both in phase3. The latter records the final presentation hash and 68-cell
+history preservation. Later report regeneration may change presentation;
+sealed scientific receipts/checkpoints remain authoritative and immutable.
+
+## Current: Fix 7 V6 Locked Fresh Assessment / U-Only Handoff (2026-11-28)
+
+Direct host-GPU session **3379** runs the final approved scope in
+`cache/numerical_experiment/picar/phase3/incumbent-fix7-v6` (new CLI default),
+log `incumbent-fix7-v6-closeout.log` in the phase3 parent directory. Do not
+resume the V5/V4 workers below: all predecessors are sealed. The new run
+reuses all development data/fits/checks and the V5 probe by pinned receipt;
+no new fitting or teacher collection. Only the untouched **48 fresh unassisted
+episodes** (I/U/G each eight initial A + eight moderate A), then U-only
+accepted features/critics/Fisher if its fresh capability remains useful, and
+the final audit remain. All 81 targeted tests passed before launch.
+
+**Fresh panels are now complete** (28 sealed/adopted units, about 3.82 active
+h): I and U each 1/8 initial A and 3/8 moderate A, with identical success sets.
+G had 2/8 in each panel: one new initial-A win, one lost moderate-A win.
+Paired G-minus-I mean task returns are +12.4703 and -12.1648 respectively.
+G remains withheld by the frozen review. Current work is U's accepted feature
+preparation, last observed 843/1,036 histories, then critics/Fisher/final audit.
+Do not rerun the fresh panels or promote G based on its extra initial-A win.
+
+Read-only motion review: G's eight net heading changes exceeding 0.5 degrees
+were all leftward; none were comparably rightward. I/U remained within .3
+degrees. The rescued case had initial target-bearing error +7.38 degrees and
+G yaw change +12.33; the lost case had bearing error -4.41 and G yaw change
++11.51. This suggests a leftward bias, not established spatial reasoning.
+Both G recordings are in its outcome gallery. Example extracted frames were
+visually inspected at `/tmp/fix7-G-rescued-mid.png` and
+`/tmp/fix7-G-lost-mid.png`; these temporary previews are not source evidence.
+Original video/media JSON hashes and recordings remain in sealed fresh units.
+
+Reporting-only refinements now keep the selected fit prominent, earlier fits
+and full readiness receipts collapsed, add a small fresh paired-win/loss
+table, clarify one-decision cue timing and different initial/moderate seed
+panels, and include optional critic MSE diagnostics in audit details. The live
+worker caches an older report module; run the report command after it exits
+to load the final presentation. No scientific numerical module changed.
+
+The larger-batch V5 G fit completed 120 passes and selected its last epoch:
+validation KL .6114, original validation KL .00192, new left/right agreement
+5/16 and 2/6. I/U/G all preserved initial-A development 2/4, but G lost the
+moderate-A success (0/4 versus I/U 1/4). Its fixed-image left/right steering
+differed by at most .013 degrees on three original validation histories.
+Encoder/recurrent features changed, so the text channel is not absent; useful
+directional instruction response remains unestablished. These are development
+findings, not population estimates. No more optimizer extension was selected.
+
+Sol froze a receipt-pinned **development-only handoff review before any fresh
+episode**: only U may export as ready, explicitly as a preserved-baseline
+control, not learned steering. G remains in the fresh diagnostic comparison;
+no fortunate fresh result can promote it. This corrects the incomplete
+automatic initial-A retention screen without claiming that it proves coached
+readiness. The review is embedded in V6's immutable configuration; candidate
+identities must match it. Do not change that review after fresh outcomes.
+Review source: ignored `incumbent-fix7-v6-handoff-review.json` in phase3.
+
+V5 is sealed at **3.03220 active h**, including the 19.20-second fixed-image
+probe exactly once. V6 carries that ledger forward into the original ten-hour
+cap. Snapshot: `incumbent-fix7-v5-development.ipynb` in phase3. G is deliberately
+withheld from a ready-for-online export. No online learning, category B or
+physical robot motion is authorized. Report only the scope actually qualified;
+do not mistake partial imitation improvement for a new navigation capability.
+
+Default status/report/stop and `--resume --clear-stop --offline` commands now
+target V6 and restore its model override, source reuse and frozen review from
+stored configuration. After completion, verify all main and supplemental
+receipts, history preservation (68 cells), unchanged theory/scientific sources,
+no remaining CUDA worker, refresh the human-readable notebook, update Plan 19
+and this handoff, and give a concise honest summary.
+
+## Current: Fix 7 Larger-Batch Repair In V5 (2026-11-28)
+
+Direct host-GPU session **59809** runs `--stage development` in
+`cache/numerical_experiment/picar/phase3/incumbent-fix7-v5` (now the CLI default).
+Log: `incumbent-fix7-v5-development.log` in the parent phase3 directory.
+It reuses the exact V2 data and both earlier fitting protocols by pinned
+receipt, then tries the common **Adam .0001 / batch64 / max120 / min40 /
+patience20** protocol in U/G. No extra acquisition, new objective, online
+learning or B. This is the last targeted optimizer check currently planned.
+
+V3's lower-rate batch16 fit selected G epoch four (.675 validation KL versus
+.662 for the first protocol), stopped at eight, and preserved 2/4 initial-A,
+1/4 moderate-A successes. It did not improve the first protocol and is sealed.
+V4 stopped after software checks, before any new fit, when preflight identified
+that storing many epoch checkpoints can exceed the legacy 128MB source reader.
+V5 adds a separately bounded 512MB receipt-checked, weights-only distillation
+reader. Default six-pass/four-patience trajectories are unchanged and tested.
+The archived V2/V3/V4 numerical producer hashes are explicitly accounted for by
+the reuse compatibility check; arbitrary numerical changes still fail.
+
+The carried ledger is **2.22742 active h**, including V1, V2's fixed-image
+probe and V4's 78-second preflight once. The ceiling remains ten hours total.
+Before launch, the affected numerical/reuse/probe/report suite passed 67 tests;
+the runner also executes the full Fix7 acceptance suite. All old active-session
+notes below are historical. Inspect development, then run the fixed-image
+probe for V5 and charge it once as below before any fresh panel. No fresh
+assessment has started. Do not let a low KL alone qualify coached steering.
+
+At about **2.81 active h**, V5 U completed its 40-pass minimum and again
+selected epoch zero. Its development outcomes retained 2/4 initial-A and 1/4
+moderate-A successes. G's long fit is near epoch 102/120; best so far is epoch
+99, validation KL .63264, left agreement 1/16 and right 3/6. It is genuinely
+lower KL but not reliable steering. All epochs, original/new retention and
+named optimizer/RNG state remain checkpointed. The longer reader is needed:
+retained epoch states exceed the legacy 128MB bound. No additional data was
+acquired. After G development ends, inspect **actual behavior and the fixed-
+image probe** before deciding whether there is a useful G initialization.
+The runner's `qualify` helper is only an initial-retention screen; it is not
+the full behavioral checklist. Do not misrepresent a technical export or a
+preserved straight-driving floor as demonstrated coached navigation. Any
+necessary handoff-qualification correction must be separately versioned,
+reuse all sealed development evidence, and precede the untouched fresh panel.
+
+## Current: Fix 7 V3 Matched Fitting Repair (2026-11-28)
+
+Direct host-GPU session **37961** is running `--stage development`, log
+`cache/numerical_experiment/picar/phase3/incumbent-fix7-v3-development.log`.
+Root/default CLI target is now `incumbent-fix7-v3` in that same phase3 directory.
+Do not duplicate the worker. It reuses V2's completed data/numerical units by
+pinned receipt; no recollection or new training observations. U/G both try
+Adam .0003, up to 60 passes, with the same validation patience and objective.
+V2's 16 units plus parent are sealed, with **1.96656 active h** carried forward
+once (including V1 and the 16.42-second language probe). The total cap is still
+ten hours. The old V2 running-session notes below are historical.
+
+V2 U selected epoch zero; G selected epoch six, validation KL 1.513 -> .662,
+original validation KL .0152, turning agreement 3/22. I/U/G all had the same
+development success pattern: initial A 2/4, moderate A 1/4. However, the
+separately sealed fixed-image probe showed G's left/right steering nearly
+coinciding on three original validation histories. This motivated the matched
+lower-rate fitting repair before freezing fresh assessment. Snapshot:
+`cache/numerical_experiment/picar/phase3/incumbent-fix7-v2-development.ipynb`.
+All 71 targeted tests passed before launch; subsequent report-only corrections
+fixed links for supplemental diagnostic receipts. Reuse tests cover immutable
+producer identity, exact settings, changed numerical inputs/seeds and fresh
+panel exclusion. Scientific numerical modules are unchanged; versioning
+changes orchestration, default root and adds receipt reuse.
+
+When development exits, inspect both protocols and run the language probe with
+the default V3 root. Its updated scanner includes reused original data/fits.
+Charge the sealed probe's cumulative active seconds exactly once into the idle
+parent ledger, as described below. Then use `--resume --stage all --offline`
+only after inspecting the candidate, freezing the common protocol before fresh
+assessment. No online campaign or category B is authorized.
+
+## Current: Fix 7 V2 Teacher Passed; Development Running (2026-11-28)
+
+Direct host-GPU session **46460** is running `--stage development` in
+`cache/numerical_experiment/picar/phase3/incumbent-fix7-v2`; do not duplicate it.
+Log: `incumbent-fix7-v2-development-run2.log` in the parent `phase3` directory. The
+default CLI output now points to v2. `--resume --clear-stop --offline` restores
+the model override and prior-attempt identity from its ignored configuration.
+The current invocation performs the approved paired 512-capture collections,
+feature preparation, warm distillation and matched development checks. Inspect
+capability/directional evidence before starting the optional fresh panels;
+no further user approval is required within the ten-hour allocation.
+
+U collection is sealed at **522 captures, 456 usable histories, 40 episodes,
+7 teacher successes**, with target action counts left 0, right 3, forward 453.
+These are teacher-collection outcomes, not student performance. U/G fits have
+not started. U frozen-feature preparation combines 580 original histories and
+456 new ones. A reporting-only graceful restart stopped session 25581 at a
+verified **403/1,036-history** checkpoint (1.0010 total active h); all cached IDs
+were unique and scientific fingerprints unchanged. Current session resumes
+that cursor. No observation or fit was repeated. Reporting tests now pass
+19 cases. The measured operational forecast is roughly **2--4 h remaining**
+from .9842 active h, including a repair allowance and optional fresh panels.
+It is stored in ignored `agent_forecast.json`; the artifact-only report ages
+it by active time, excluding pauses, and respects the completed-state zero.
+The running worker was restarted to load these presentation refinements;
+subsequent science source edits still require a new version.
+
+G collection also sealed: **515 captures, 460 histories, 36 episodes, 8 teacher
+successes**, with action counts left 59, right 65, forward 295, reverse 1,
+stop 40. U's semantic dataset is complete (1,036 histories: train 830,
+validation 206, disjoint episode split). Current work is G's 1,040-history
+semantic preparation, followed by the matched fits/development checks.
+Collection success is not student performance and the differing episode
+counts are not a paired success-rate experiment.
+
+After `--stage development` exits, run the separately versioned GPU diagnostic
+before freezing fresh assessment decisions:
+
+```bash
+~/.venv/bin/python -m numerical_experiment.picar_incumbent_language_probe run --offline
+```
+
+It evaluates I and every sealed U/G fit on three deterministically selected
+**original validation histories**, with none/left/right/straighten instructions
+at an identical image/action/time history. It adds no training observations.
+The bounded coding agent completed and was closed; nine CPU tests passed.
+Output: `diagnostics/language-probe-v1/` under the campaign. Its source producer
+and input parent checkpoint are archived there for recovery. The report reads
+the sealed summary into a compact steering-in-degrees table; interpret actual
+amplitude, not a tiny floating-point sign change as meaningful steering.
+
+The probe has its own active-time ledger. Before resuming the parent, charge
+its cumulative `active_seconds` **exactly once** to the idle parent's stored
+`charged_seconds`, and record the completed probe receipt in `decisions` and
+an `external_charges` map. Use the stored parent RunStore configuration and
+transaction APIs; preserve all completed units and do not alter identities.
+Then resume the main runner with `--stage all` only after inspecting retained
+capability, directional evidence and the common fitting protocol. No user
+approval gate was added. The default screening is a development heuristic,
+not an equivalence test or a substitute for this inspection.
+
+An incidental evaluator-cache split was checked without changing the scorer.
+The two identities differ only in serialized tokenizer backend padding state.
+Enabling explicit padding reconstructs the exact two backend hashes; repeated
+explicit-padding token IDs match. The one common saved RGB input also has
+identical processed-input hash and score. Models, vocabulary and all other
+processor fields match. Audit receipt: `diagnostics/tokenizer-state-audit-v1`.
+Both cache banks remain untouched; no scientific recipe or label was changed.
+
+The prior teacher-stage session 37645 exited successfully at **.4739 active
+hours total**, including v1. V2 reproduced the original binary outcomes again.
+Its first revised prompt passed **4/4 requested turn cases**, including both
+directions, with about .49 seconds per inference. In the paired closed-loop
+trial U drove straight; G produced 5 left, 3 right, 10 forward and 2 stop target
+actions. Executed G steering averaged 11.38 degrees, with two turn bouts and
+141 degrees cumulative yaw motion. Both failed the trial. Visual inspection
+showed G clearing the barrier, approaching the ball, overshooting a late
+correction and colliding with a wall. This is improved directional behavior,
+not task mastery. The stationary collections will preserve successes/failures.
+
+V1's restoration passed, but all three prompt candidates chose forward in
+every paired audit scene, ignoring four turn requests per prompt. V1 acquired
+no new fitting data and did not distill a student. Its orchestration is now
+sealed as `superseded_teacher_repair`; all eight units and their receipts are
+immutable. A notebook snapshot is preserved at
+`incumbent-fix7-v1/teacher_diagnostics_report.ipynb`.
+
+V2 separates the constant task from operator corrections in the teacher's
+prompt only and adds balanced conditional examples. The persistent task
+remains in the teacher system prompt and every student causal history; actual
+operator events/statuses are retained. This is a hypothesis under test, not
+an established cause. Architecture, incumbent parameters, rewards, splits,
+capture budget and fitting objective remain unchanged. No geometry chooses
+teacher actions. All **56 new CPU tests** passed before launch.
+
+V2 explicitly carries V1's **0.23957 active hours** into its ledger through
+`--prior-attempt`; the ceiling remains **ten hours total across versions**.
+The notebook has a concise repair note and a link to the earlier diagnostics.
+Earlier Fix 7 sessions and all Fix 6 milestones below are historical.
+
+## Current: Fix 7 Restoration Passed; Teacher Diagnostics Running (2026-11-28)
+
+The user authorized implementation and execution of **Phase 3 Fix 7** with a
+**ten-hour incremental active compute ceiling**. This supersedes the historical
+"do not start another phase" note below. No online campaign, category B or
+physical robot motion is authorized. The deliverable is improved initialization
+or a localized failure diagnosis, with a concise chronological notebook section.
+
+New code: `numerical_experiment/picar_initialization_repair/`. All 53 new CPU
+tests passed, including numerical merge/fitting, fixed episode splits, actual
+simulator pause/resume, no-cue input parity and artifact-only reporting. Both
+bounded coding agents completed and were closed. The existing Fix 6 code and
+sealed outputs remain untouched. A float32 history-clock rounding defect found
+by the short simulator test is corrected only in the new acquisition wrapper;
+distinct future timestamps still fail the original causal check.
+
+Direct host-GPU session **68061** is running teacher diagnostics. Do not launch a
+duplicate. Root: `cache/numerical_experiment/picar/phase3/incumbent-fix7-v1`.
+Log: `cache/numerical_experiment/picar/phase3/incumbent-fix7-v1-teacher.log`.
+The first sandboxed invocation sealed software acceptance and exited because
+PyTorch could not see CUDA in that sandbox. No observation was collected.
+The host-access retry resumes the same identity and completed software unit.
+The restoration session 38180 exited successfully: all 580 original histories
+were recovered with the original 515/65 split. Saved-output errors across 12
+causal histories were feature 1.79e-7, actor 4.77e-7 and control 6.71e-10;
+no-cue metadata changed outputs by exactly zero. Old/new interfaces had the
+same successes and failures on all eight original layouts: initial A 2/4,
+moderate A 1/4. Mean task returns were old/new 30.1996/29.5206 (initial A) and
+3.2416/2.9668 (moderate A). Timing differences were retained. No new training
+collection or fitting has started. The ledger after restoration was 0.211 h.
+The model reuse override is stored in the ignored resolved configuration.
+There is no dependency on an outside source-code checkout; a fresh clone can
+use the loader's default pinned model download.
+
+The restoration stage verified original data/parameter/receipt identities and
+saved features/actions, then ran the incumbent's original four initial-A and
+four moderate-A layouts through old and no-cue new interfaces. The full runner includes paired teacher diagnostics,
+512 new captures per U/G condition, warm-started LTM distillation with original
+equal-weight histories, matched capability checks, optional locked fresh panels,
+and accepted critic/Fisher handoffs. It has a matched lower-rate fitting repair
+for development retention loss; further targeted repairs are authorized within
+the budget. If teacher readiness or capability cannot be resolved automatically,
+inspect diagnostics and use that authority rather than escalating immediately.
+
+Status/report/stop commands from the checkout root:
+
+```bash
+~/.venv/bin/python -m numerical_experiment.picar_initialization_repair status
+~/.venv/bin/python -m numerical_experiment.picar_initialization_repair report
+~/.venv/bin/python -m numerical_experiment.picar_initialization_repair stop
+```
+
+After checking the active worker and completed stage, continue with:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_initialization_repair --resume --clear-stop --offline
+```
+
+The prior Fix 6 milestones below are historical. Never resume them for Fix 7.
+
+## Current: Fix 6 V4 Complete; GPU Free (2026-11-28)
+
+**The approved task-only coaching scope is complete: 23/23 units sealed.**
+Direct session **2194 exited successfully**; no experiment CUDA process remains.
+Do not resume training or start another phase without a new user request.
+All running/paused entries below are historical. The completed root is
+`cache/numerical_experiment/picar/phase3/coaching-fix6-v4`; the final invocation
+log is `coaching-fix6-v4-run4.log` in the parent `phase3` directory.
+
+The final audit passed: task-only rewards, no adherence inference/rewards,
+unique exactly-once retirement, disjoint initial/replay/retired evidence,
+finite learner parameters, rank-64 archive, ten required evaluation panels
+per trajectory, and unchanged scientific sources/theory. All **24 completion
+receipts** (23 units plus orchestration) were independently checked. Prior
+versions remain untouched. The notebook was regenerated from sealed artifacts;
+all **64 historical cells** are exactly preserved. The closing CPU suite passed
+**460 tests**. Reporting-only refinements explicitly distinguish training
+success from unassisted learning and descriptive ranges from confidence
+intervals; no mathematical/runtime source or experimental setting changed.
+
+Fresh evidence (two stream pairs, conditional on one fitted U/G initialization):
+
+| Final unassisted panel | U successes | G successes | Mean G minus U task return |
+| --- | --- | --- | --- |
+| Initial A | 0/16 | 0/16 | -0.82255 |
+| Moderate A | 0/16 | 0/16 | -0.22996 |
+
+Coached-condition fresh training had **5/181 successes**, versus U **0/195**.
+Training included exploration and tapered G cues; final panels included
+neither. These training successes did not establish persistent unassisted
+navigation. G-minus-U budget-averaged return was -0.75575 (initial A) and
+-0.52039 (moderate A). Both fresh seeds favored U on endpoint task return.
+No coaching advantage in unassisted task completion or sample savings was
+demonstrated. These are descriptive pilot findings, not an equivalence test
+or a general rejection of coaching or FD+TD. Initialization and online
+coaching are a combined treatment; this was not an FD-versus-no-FD comparison.
+
+The sealed active-time ledger is **17.162 hours**, including prior/support
+charges once and excluding user pauses. Allow about 0.1 additional active
+hours for final report/test/documentation closeout (about 17.3 hours total),
+well below the 28-hour cap. Recorded storage is **26.91 GB**, below 500 GB.
+The canonical output is `numerical_experiment/picar/plan19_results.ipynb`;
+the chronological V4 section and its conclusion are at the bottom, progress
+near the top. No remaining Fix 6 work or active execution session exists.
+
+## Current Milestone: Last Fresh Trajectory Running (2026-11-28)
+
+V4 has **21/23 sealed units**, about 14.99 active hours. Fresh pair 1's G path
+is complete (1,037 acquisitions, natural episode-boundary overshoot); its final
+initial-A and moderate-A panels each recorded 0/8 successes. The final U path
+has started, followed only by the integrity audit and reporting closeout.
+Direct session **2194**, log `coaching-fix6-v4-run4.log`, root
+`coaching-fix6-v4` remain active. Do not launch a duplicate worker. All science
+and scope remain unchanged; the 28-hour cap still applies. Earlier progress
+and interrupted-session entries below are historical.
+
+## Current: V4 Recovering After Chat Interruption (2026-11-28)
+
+The user requested resumption after an interrupted chat turn. The prior
+worker/session 27679 was no longer present and CUDA had no compute process;
+do not assume a chat interruption leaves a direct worker alive. All **20
+sealed units** and the active checkpoint checksums passed validation, and
+scientific source hashes still match the stored identity. G in fresh pair 1
+is saved at **307/1,024 acquisitions**, stage `label`, checkpoint commit
+`52ade6ed288449b8a90f7d65969acc57`, with `reward_mode=task_only`.
+
+The ordinary module command with `--resume --clear-stop --offline` has been
+launched in direct session **2194**. New invocation log:
+`cache/numerical_experiment/picar/phase3/coaching-fix6-v4-run4.log`.
+Do not launch a duplicate. The starting ledger is about 13.043 active hours;
+idle time between invocations is excluded and no support charge was added.
+Remaining scope is this G path, the final U path, and the integrity audit.
+All earlier running-session notes below are historical.
+
+## Current Milestone: First Fresh Pair Sealed (2026-11-28)
+
+V4 is at **20/23 sealed units**, about 12.64 active hours. Fresh stream pair 0
+is complete; pair 1's G path is running, followed by U and the final audit.
+Session **27679**, root `coaching-fix6-v4` and log `coaching-fix6-v4-run3.log`
+remain active. The measured forecast is about **4.6--6.8 hours remaining**.
+Do not launch a second worker or change scientific settings.
+
+Fresh pair 0 final panels: U and G each had 0/8 successes in both initial A
+and moderate A. G-minus-U task-return gaps were -0.63653 and -0.07100,
+respectively. These are one-pair descriptive effects, not significance or a
+completed-study conclusion. Paired reporting excludes unsealed pair 1.
+Continue the approved scope unchanged; earlier milestones below are history.
+
+## Current Milestone: First Fresh U Complete; G Running (2026-11-27)
+
+V4 is at **19/23 sealed units**, about 10.36 active hours. Both development
+paths and fresh pair 0's U path are complete; pair 0's G path is running its
+initial unassisted panels. Session **27679**, root `coaching-fix6-v4` and log
+`coaching-fix6-v4-run3.log` remain unchanged. No runtime source/config changes
+have occurred. Remaining scope is this G path, fresh pair 1 in G/U order,
+then the final audit. Continue unchanged within the 28-hour ceiling; prior
+progress entries below are historical, not additional execution requests.
+
+## Current Milestone: V4 Fresh Assessment Started (2026-11-27)
+
+Both development trajectories are sealed: **18/23 units complete**. The first
+fresh stream pair has begun, U first. Session **27679** and invocation log
+`coaching-fix6-v4-run3.log` remain active; do not launch another worker. G
+development ended at 1,033 captured acquisitions (natural episode-boundary
+overshoot). U and G each had zero successes in both final unassisted panels.
+These are development results, not the fresh comparison conclusion.
+
+The ledger is about 8.16 active hours. The measured complete-path forecast is
+roughly **9--13 hours remaining**, including closeout, within the unchanged
+28-hour allocation. Continue the two fresh stream pairs and final audit;
+do not alter rewards, initialization, guidance or learner settings in response
+to these development outcomes. All earlier paused/progress entries below are
+historical. The task-only amendment and immutable-artifact rules still apply.
+
+## Current: V4 Resumed From The Verified Pause (2026-11-27)
+
+The user returned the node and requested resumption. All 17 sealed-unit
+receipts and the active G checkpoint checksums passed; scientific source
+hashes still match the resolved configuration and the theory notebook is
+unchanged. CUDA tensor allocation passed in the project venv. No experiment
+worker was active before launch.
+
+The approved task-only campaign is now running in direct execution session
+**27679**, using the ordinary module entry point with
+`--resume --clear-stop --offline`. Invocation log:
+`cache/numerical_experiment/picar/phase3/coaching-fix6-v4-run3.log`.
+Do not launch a duplicate worker. The starting ledger was 6.285 active hours;
+no support charge was added and the user pause is excluded. G resumes at
+306/1,024 acquisitions, then the existing runner executes both fresh U/G
+stream pairs and final integrity audit within the unchanged 28-hour ceiling.
+Keep adherence inference/rewards disabled. Earlier paused/running entries
+below are historical.
+
 ## Current: V4 Gracefully Paused; Node Free (2026-11-27)
 
 The user requested the node. The STOP request was honored at a durable

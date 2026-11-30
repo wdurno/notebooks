@@ -152,6 +152,34 @@ def test_task_only_protocol_disables_adherence_without_pending_gate(tmp_path, so
     assert report.VERSION == "plan19-phase3-fix6-v1"
 
 
+@pytest.mark.parametrize("complete,successful", [(True, False), (True, True), (False, False)])
+def test_task_only_conclusion_reports_failure_only_for_completed_final_assessment(tmp_path, complete, successful):
+    progress(tmp_path, protocol=TASK_ONLY_PROTOCOL,
+             status="completed" if complete else "running", completed_units=2, planned_units=2)
+    for condition in ("U", "G"):
+        panels = [panel(environment=environment) for environment in report.ENVIRONMENTS]
+        if successful and condition == "G":
+            panels[0]["episodes"][0]["success"] = True
+        unit(tmp_path, condition, condition=condition, evaluations=panels)
+    conclusion = report.conclusion(report.load_report(tmp_path))
+    assert ("No successful unassisted navigation was observed" in conclusion) == (complete and not successful)
+    assert "descriptive effects and ranges, not 95% confidence intervals" in conclusion
+    assert ("Provisional / incomplete" in conclusion) == (not complete)
+
+
+def test_task_only_conclusion_separates_fresh_training_successes_from_final_assessment(tmp_path):
+    progress(tmp_path, protocol=TASK_ONLY_PROTOCOL, status="completed", completed_units=3, planned_units=3)
+    for condition, episodes in (("U", [episode()]), ("G", [episode(success=True), episode()])):
+        unit(tmp_path, condition, condition=condition, episodes=episodes,
+             evaluations=[panel(environment=environment) for environment in report.ENVIRONMENTS])
+    unit(tmp_path, "development", phase="development", episodes=[episode(success=True)])
+    conclusion = report.conclusion(report.load_report(tmp_path))
+    assert "Fresh-stream training successes: U 0/1; G 1/2" in conclusion
+    assert "No successful unassisted navigation was observed" in conclusion
+    assert "advantage in unassisted task completion" in conclusion
+    assert "Training success is not evidence of persistent unassisted learning" in conclusion
+
+
 def test_task_only_history_preserves_all_64_v3_cells_and_refreshes_only_v4(tmp_path):
     legacy, root, output = tmp_path / "coaching-fix6-v3", tmp_path / "coaching-fix6-v4", tmp_path / "result.ipynb"
     book = nbformat.v4.new_notebook(metadata={"history": "keep"}, cells=[
@@ -419,7 +447,83 @@ def test_gallery_hierarchy_first_three_distinct_outcomes_missing_counts_and_scen
     assert "learning checkpoint=1024; actual difficulty=0 to 0" in markup
     assert "cohort=assessment" in markup and "direct path=blocked" in markup and "guidance=active" in markup
     assert "Common Preselected Recordings" in markup and "Outcome-Selected Gallery" in markup
+    assert "<details><summary>Common Preselected Recordings (1)</summary>" in markup
+    assert "<details open" not in markup
     assert "[" not in markup.split("Outcome-Selected Gallery")[1]  # No Markdown links.
+
+
+def test_initialization_fit_has_one_row_per_condition_and_readable_parameter_counts(tmp_path):
+    for condition in ("U", "G"):
+        unit(tmp_path, condition + "-distill", operation="distillation", phase="initialization", condition=condition,
+             train_count=50, validation_count=10, selected_epoch=1, exposures=100, stm_neutral=True,
+             curves=[{"epoch": 0, "validation_kl": 2.}, {"epoch": 1, "validation_kl": .3}])
+        unit(tmp_path, condition + "-fit", operation="initial_fit", phase="initialization", condition=condition,
+             inventory=[{"name": "actor.ltm.weight", "bank": "ltm", "count": 6, "shape": [2, 3]},
+                        {"name": "actor.stm.B", "bank": "stm", "count": 2, "shape": [2, 1]}])
+    rendered = text(report._initialization_outputs(report.load_report(tmp_path)), "text/html")
+    fit = rendered.split("<h4>Initialization Fit</h4>")[1]
+    assert fit.count("<tr>") == 3  # Header plus two conditions, no empty per-operation rows.
+    assert "6 LTM and 2 STM parameters" in fit
+    assert "Validation KL" in fit and "0.3" in fit
+    assert "Trainable inventory" not in rendered and "actor.ltm.weight" not in rendered
+
+
+def test_fisher_allocation_uses_block_traces_and_preserves_missing_diagnostics(tmp_path):
+    allocation = {"actor": {"trace": 3., "correlated_trace_fraction": .8, "factor_column_energy": [999.]},
+                  "critic": {"trace": 1., "correlated_trace_fraction": .6}}
+    unit(tmp_path, "initial", operation="initial_archive", phase="initialization", allocation=allocation,
+         archive={"trace": 4., "minimum_residual_before_correction": -.0001, "diagonal_max_abs_error": .00001})
+    unit(tmp_path, "end", archive={"trace": 4.}, archive_metrics=[{"n": 1024, **allocation}])
+    unit(tmp_path, "missing", condition="G", archive={"trace": 2.})
+    snapshot = report.load_report(tmp_path)
+    rows = report.fisher_rows(snapshot)
+    assert rows[0]["Stage"] == "Initialization"
+    assert rows[0]["Actor trace (%)"] == 75 and rows[0]["Critic trace (%)"] == 25
+    assert rows[0]["Actor low-rank (%)"] == 80 and rows[0]["Critic low-rank (%)"] == 60
+    assert rows[1]["Stage"] == "Fresh stream 1 end" and rows[1]["Actor trace (%)"] == 75
+    assert rows[2]["Actor trace (%)"] is None and rows[2]["Actor low-rank (%)"] is None
+    rendered = report.diagnostic_outputs(snapshot)
+    assert any("image/png" in o["data"] for o in rendered)
+    markup = text(rendered, "text/html")
+    assert "-0.0001" in markup  # Pre-correction instability is not hidden by the summary.
+    assert "factor_column_energy" not in markup and "999" not in markup
+    assert "<th>Allocation</th>" not in markup and "<th>Archive</th>" not in markup
+    assert "not measures of navigation skill" in markup
+
+
+def test_task_only_main_reading_path_has_collapsed_details_not_recipe_json(tmp_path):
+    from html.parser import HTMLParser
+
+    class VisibleText(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.depth, self.text = 0, []
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "details":
+                assert "open" not in dict(attrs)
+                self.depth += 1
+
+        def handle_endtag(self, tag):
+            if tag == "details":
+                self.depth -= 1
+
+        def handle_data(self, value):
+            if not self.depth:
+                self.text.append(value)
+
+    progress(tmp_path, protocol=TASK_ONLY_PROTOCOL)
+    unit(tmp_path, "u", evaluations=[panel()])
+    markup = text(report.result_outputs(report.load_report(tmp_path)), "text/html")
+    parser = VisibleText()
+    parser.feed(markup)
+    visible = " ".join(parser.text)
+    assert "Two Conditions" in visible and "Equal-Weight Paired Summary" in visible
+    assert "Readiness Gates" not in visible and "Paired Endpoints:" not in visible
+    assert "Supervision And Compute" not in visible
+    assert "<th>Recipe</th>" not in markup and '{"ridge"' not in markup
+    assert "Numerical settings" in markup and "ridge" in markup
+    assert parser.depth == 0
 
 
 @pytest.mark.parametrize("value,expected", [(0, "initial"), (.1, "initial"), (.11, None), (.4, "medium"),

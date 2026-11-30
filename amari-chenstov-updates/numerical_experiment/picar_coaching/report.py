@@ -276,6 +276,13 @@ def _table(rows, title, note=""):
     return _html(markup, plain)
 
 
+def _collapsed(outputs, label):
+    """Keep detailed HTML accessible without expanding the main reading path."""
+    return _html("<details><summary>" + html.escape(label) + "</summary>"
+                 + "".join(o["data"]["text/html"] for o in outputs) + "</details>",
+                 "\n".join(o["data"].get("text/plain", "") for o in outputs))
+
+
 def progress_outputs(snapshot):
     progress = snapshot["progress"]
     active = progress.get("active_progress", {})
@@ -683,7 +690,7 @@ def _learning_outputs(snapshot):
 def _initialization_outputs(snapshot):
     from matplotlib.figure import Figure
 
-    outputs, coverage, fitting = [], [], []
+    outputs, coverage, fitting, inventories = [], [], [], []
     for unit in snapshot["units"]:
         summary, settings = unit["summary"], unit["summary"]["settings"]
         if summary["operation"] == "collection":
@@ -695,11 +702,17 @@ def _initialization_outputs(snapshot):
                              "Episodes": len(episodes), "Successes": sum(e["success"] for e in episodes),
                              "Turn episodes / measured": f"{sum(r['time_above_turn_threshold_s'] > 0 for r in turning)}/{len(turning)}"
                              if turning else None, "Seconds": summary.get("active_seconds")})
-        if summary["operation"] in ("distillation", "initial_fit", "features"):
-            fitting.append({"Condition": settings.get("condition"), "Operation": summary["operation"],
+        if summary["operation"] == "distillation":
+            selected = next((r for r in summary.get("curves", [])
+                             if r["epoch"] == summary.get("selected_epoch")), {})
+            fitting.append({"Condition": settings.get("condition"),
                             "Train histories": summary.get("train_count"), "Validation histories": summary.get("validation_count"),
                             "Selected epoch": summary.get("selected_epoch"), "Fitting exposures": summary.get("exposures"),
-                            "Neutral STM": summary.get("stm_neutral"), "Trainable inventory": summary.get("inventory")})
+                            "Validation KL": selected.get("validation_kl")})
+        if summary["operation"] == "initial_fit" and summary.get("inventory"):
+            inventory = summary["inventory"]
+            counts = {bank: sum(r["count"] for r in inventory if r["bank"] == bank) for bank in ("ltm", "stm")}
+            inventories.append(f"{settings.get('condition')}: {counts['ltm']:,} LTM and {counts['stm']:,} STM parameters")
         curves = summary.get("curves", []) if summary["operation"] == "distillation" else []
         if curves:
             figure = Figure(figsize=(9, 2.8), layout="constrained")
@@ -719,7 +732,9 @@ def _initialization_outputs(snapshot):
                                     "Selection uses whole-episode validation, not the last fitted weights."))
     if fitting:
         outputs.append(_table(fitting, "Initialization Fit", "Whole-episode training/validation split. Condition-specific fitted representations "
-                              "and Fishers are intentionally different; accepted initial assets are reused across later streams."))
+                              "and Fishers are intentionally different; accepted initial assets are reused across later streams. "
+                              + ("Online actor/critic heads: " + "; ".join(inventories) + ". " if inventories else "")
+                              + "Projector/LSTM LTM is fitted during distillation, then frozen online; STM stays neutral during initialization."))
     return [_table(coverage, "Initialization Coverage", "Historical Fix 5A: 628/628 dominant actions were forward; zero commanded steering. "
                    "That historical dataset is motivation, not a new matched U control. Turn episodes contain executed steering above five degrees "
                    "while moving above 0.04 m/s; successes are collection outcomes, not held-out results. Captures are dependent, not iid histories.")] + outputs
@@ -790,11 +805,14 @@ def diagnostic_outputs(snapshot):
         elif summary.get("coaching_metrics") is not None:
             guidance.append({**identity, "Instruction coverage" if task_only else "Instruction coverage / adherence": summary["coaching_metrics"]})
         if summary.get("archive") is not None or summary["operation"] == "initial_archive":
-            health.append({**identity, "Operation": summary["operation"], "Archive": summary.get("archive", summary.get("diagnostics")),
-                           "Allocation": summary.get("allocation")})
+            archive = summary.get("archive", summary.get("diagnostics")) or {}
+            health.append({"Condition": settings.get("condition"), "Stage": _archive_label(snapshot, unit),
+                           "Trace": archive.get("trace"), "Numerical rank": archive.get("realized_rank"),
+                           "Min residual before correction": archive.get("minimum_residual_before_correction"),
+                           "Max diagonal error": archive.get("diagonal_max_abs_error")})
         if summary.get("timings") is not None or summary.get("active_seconds") is not None:
             costs.append({**identity, "Operation": summary["operation"], "Seconds": summary.get("active_seconds"),
-                          "Components": summary.get("timings")})
+                          **{name.title() + " seconds": value for name, value in (summary.get("timings") or {}).items()}})
         if summary["operation"] != "trajectory":
             continue
         total = settings["total"]
@@ -818,15 +836,98 @@ def diagnostic_outputs(snapshot):
                    "improve the next image score. Guidance is +/-2 raw, +/-0.2 encoded, paid once per assessed window.")
     cost_note = ("Initialization collection/fitting and text coaching are additional costs; adherence evaluation is disabled by design. "
                  if task_only else "Initialization collection/fitting and compliance scoring are additional costs; ")
-    return ([_table(guidance, "Coaching And Readiness", coaching_note),
+    details = [_table(guidance, "Coaching And Readiness", coaching_note),
              _table(reward_rows, "Episode Reward Parts", reward_note),
              _table(behavior, "Action Coverage", "Means across complete episode histories within each bin; missing values are not zero. "
                     "Commanded steering during motion is in degrees, turn duration in seconds, bouts per episode; "
                     "measured yaw change is distinct from commanded steering. Histories survive replay eviction."),
-             _table(health, "Fisher Health", "Rank-64 correlations plus residual diagonal; allocation, PSD and compression are numerical diagnostics."),
+             _table(health, "Fisher Numerical Checks", "Rank cap 64; numerical rank uses the saved tolerance. "
+                    "Negative residuals before correction remain visible, so projection cannot conceal roundoff or instability."),
              _table(costs, "Supervision And Compute", cost_note +
                     "instructions are supervision, not extra environment observations. Shared initialization is counted once, not once per stream.")]
-            + outputs)
+    return outputs + _fisher_outputs(snapshot) + [_collapsed(details, "Detailed diagnostics: coaching, rewards, actions, Fisher checks and compute")]
+
+
+def _archive_label(snapshot, unit):
+    settings = unit["summary"]["settings"]
+    phase = settings.get("phase")
+    if phase == "initialization":
+        return "Initialization"
+    if phase == "development":
+        return "Development end"
+    seeds = sorted({u["summary"]["settings"]["seed"] for u in _trajectories(snapshot)
+                    if u["summary"]["settings"].get("phase") == phase})
+    return f"Fresh stream {seeds.index(settings['seed']) + 1} end" if settings.get("seed") in seeds else str(phase)
+
+
+def fisher_rows(snapshot):
+    """Use recorded block traces, not factor-column energies as eigenvalues."""
+    rows = []
+    for unit in snapshot["units"]:
+        summary, settings = unit["summary"], unit["summary"]["settings"]
+        if summary["operation"] not in ("initial_archive", "trajectory"):
+            continue
+        if not any(summary.get(key) for key in ("archive", "allocation", "archive_metrics")):
+            continue
+        allocation = summary.get("allocation")
+        if not allocation:
+            history = summary.get("archive_metrics", [])
+            allocation = max(history, key=lambda r: r.get("n", -1)) if history else {}
+        actor, critic = allocation.get("actor", {}), allocation.get("critic", {})
+        a, c = actor.get("trace"), critic.get("trace")
+        total = a + c if _number(a) and _number(c) else None
+        rows.append({"Condition": settings.get("condition"), "Stage": _archive_label(snapshot, unit),
+                     "Actor trace (%)": 100 * a / total if total is not None and total > 0 else None,
+                     "Critic trace (%)": 100 * c / total if total is not None and total > 0 else None,
+                     "Actor low-rank (%)": 100 * actor["correlated_trace_fraction"]
+                     if _number(actor.get("correlated_trace_fraction")) else None,
+                     "Critic low-rank (%)": 100 * critic["correlated_trace_fraction"]
+                     if _number(critic.get("correlated_trace_fraction")) else None})
+    order = {"Initialization": 0, "Development end": 1}
+    return sorted(rows, key=lambda r: (order.get(r["Stage"], 2), r["Stage"], {"U": 0, "G": 1}.get(r["Condition"], 2)))
+
+
+def _fisher_outputs(snapshot):
+    from matplotlib.figure import Figure
+
+    rows = fisher_rows(snapshot)
+    if not rows:
+        return []
+    figure = Figure(figsize=(10, max(3, .43 * len(rows) + 1.4)), layout="constrained")
+    axes = figure.subplots(1, 2, sharey=True)
+    colors = ("#147d83", "#bc4a55")
+    for i, row in enumerate(rows):
+        left = 0.
+        for key, color in zip(("Actor", "Critic"), colors):
+            value = row[key + " trace (%)"]
+            if value is not None:
+                axes[0].barh(i, value, left=left, color=color, label=key if i == 0 else None, height=.65)
+                if value >= 8:
+                    axes[0].text(left + value / 2, i, f"{value:.0f}%", ha="center", va="center", color="white", fontsize=8)
+                left += value
+        for offset, key, color in zip((-.18, .18), ("Actor", "Critic"), colors):
+            value = row[key + " low-rank (%)"]
+            if value is not None:
+                axes[1].barh(i + offset, value, color=color, height=.3)
+            else:
+                axes[1].text(1, i + offset, "Unavailable", va="center", fontsize=7)
+        if row["Actor trace (%)"] is None:
+            axes[0].text(1, i, "Unavailable", va="center", fontsize=8)
+    axes[0].set_yticks(range(len(rows)), [f"{r['Condition']} | {r['Stage']}" for r in rows])
+    axes[0].invert_yaxis()
+    for axis, title, label in zip(axes, ("Fisher trace allocation", "Low-rank coverage within each block"),
+                                   ("Share of total trace (%)", "Block trace in LL^T (%)")):
+        axis.set(title=title, xlabel=label, xlim=(0, 100))
+        axis.grid(axis="x", alpha=.2)
+        axis.set_axisbelow(True)
+    handles, labels = axes[0].get_legend_handles_labels()
+    if handles:
+        figure.legend(handles, labels, loc="outside upper center", ncol=2, fontsize=8)
+    note = ("Fisher Health: actor versus both critics combined. Left: share of total Fisher trace. "
+            "Right: within-block trace represented by LL^T; the remainder is residual diagonal. "
+            "Initialization, development endpoints and individual fresh-stream endpoints stay separate. "
+            "These coordinate-dependent numerical summaries are not measures of navigation skill or information transfer.")
+    return [_figure(figure, note), _html("<p>" + html.escape(note) + "</p>", note)]
 
 
 def action_rows(snapshot):
@@ -930,13 +1031,12 @@ def recording_outputs(snapshot, notebook_directory):
     preselected = [c for c in clips if c["episode"].get("preselected") is True
                    or any(v.get("selection") == "preselected" for v in c["episode"].get("videos", []))]
     esc = html.escape
-    common = "<h4>Common Preselected Recordings</h4><ul>"
+    common = "<details><summary>Common Preselected Recordings (" + str(len(preselected)) + ")</summary><ul>"
     for clip in preselected:
         common += "<li>" + esc(_clip_label(clip)) + ": " + ("; ".join(_links(clip, notebook_directory)) or "Missing recording") + "</li>"
-    common += "</ul>" + ("" if preselected else "<p>Pending or no common preselected recordings saved.</p>")
+    common += "</ul>" + ("" if preselected else "<p>Pending or no common preselected recordings saved.</p>") + "</details>"
     gallery = ("<h4>Outcome-Selected Gallery</h4><p>Target: three distinct successes and three failures per condition and difficulty, "
-               "campaign-wide. Stable order: declared run_order, initialization/development/assessment, stream seed, unit name, "
-               "saved episode order. Select first eligible episodes even when their recording is missing. "
+               "campaign-wide. Examples are selected in saved order, not by how impressive they look. "
                "Balanced examples do not estimate a success rate; medium clips come only from training.</p>")
     plain = []
     for condition in ("U", "G"):
@@ -974,6 +1074,26 @@ def conclusion(snapshot):
                  "bonus or readiness gate. Coached initialization and tapered text cues are the treatment; "
                  "cue logs and video overlays remain available. Earlier failed adherence pilots are historical, "
                  "not learning comparisons or admission gates for this revision. ")
+        if snapshot["complete"]:
+            fresh = [unit for unit in _trajectories(snapshot)
+                     if unit["summary"]["settings"]["phase"] == "assessment"]
+            final_episodes = [episode for unit in fresh
+                              for panel in unit["summary"].get("evaluations", [])
+                              if panel["n"] == unit["summary"]["settings"]["total"]
+                              for episode in panel["episodes"]]
+            if final_episodes and not any(episode["success"] for episode in final_episodes):
+                text += ("\n\n**No successful unassisted navigation was observed in the final fresh-assessment panels. "
+                         "This pilot does not demonstrate a coaching advantage in unassisted task completion.**\n\n")
+            training = {condition: [episode for unit in fresh
+                                   if unit["summary"]["settings"]["condition"] == condition
+                                   for episode in unit["summary"].get("episodes", [])]
+                        for condition in ("U", "G")}
+            if all(training.values()):
+                text += ("Fresh-stream training successes: " + "; ".join(
+                    f"{condition} {sum(e['success'] for e in episodes)}/{len(episodes)}"
+                    for condition, episodes in training.items())
+                    + ". Training used exploration and G's tapered cues; final panels used neither. "
+                    "Training success is not evidence of persistent unassisted learning.\n\n")
     failed = [r for r in readiness_rows(snapshot) if r["Status"] == "Failed"]
     if snapshot.get("progress", {}).get("status") == "readiness_failed" and not _trajectories(snapshot):
         if task_only:
@@ -1014,6 +1134,7 @@ def conclusion(snapshot):
         return text + ("Initialization and online coaching are a combined treatment, not isolated effects. "
                        "Assess unassisted learning and initial-A retention separately; include initialization and coaching costs. "
                        "Shared initial assets are not independent full-pipeline replicas. "
+                       "The two planned fresh stream pairs provide descriptive effects and ranges, not 95% confidence intervals. "
                        "No sample savings or measured compute speedup is established here.")
     return text + ("Guided execution, turn distillation, persistent unassisted learning and absolute initial-A retention are separate questions. "
                    "Initial capability is part of the treatment, not proof of faster subsequent learning. "
@@ -1037,11 +1158,21 @@ def result_outputs(snapshot, notebook_directory=None):
                 "Different prompt versions and fresh audit inputs, not independent learning replicas. V2's reverse and teacher-right "
                 "development examples motivated V3; its audit labels did not select the refinement. No learner trained in any pilot.")]
         return outputs
-    outputs += [_table(settings_rows(snapshot), "Two Conditions", "Same FD+TD recipe and acquisition budget; coached initialization is part of G's treatment.")]
+    if _task_only(snapshot):
+        outputs = [_collapsed(outputs, "Readiness checks and earlier pilot history")]
+    settings = settings_rows(snapshot)
+    recipes = sorted({json.dumps(recipe, sort_keys=True) for row in settings for recipe in row.get("Recipe") or []})
+    outputs += [_table([{key: value for key, value in row.items() if key != "Recipe"} for row in settings],
+                       "Two Conditions", "Same FD+TD recipe and acquisition budget; coached initialization is part of G's treatment.")]
+    if recipes:
+        recipe_rows = [{**({"Variant": index + 1} if len(recipes) > 1 else {}), "Setting": key, "Value": value}
+                       for index, recipe in enumerate(recipes) for key, value in json.loads(recipe).items()]
+        outputs += [_collapsed([_table(recipe_rows, "Fixed Recipe")], "Numerical settings")]
     outputs += schedule_outputs() + _initialization_outputs(snapshot) + _learning_outputs(snapshot)
-    outputs += [_table(paired_endpoint_rows(snapshot), "Paired Endpoints: Development / Fresh Assessment",
+    outputs += [_collapsed([_table(paired_endpoint_rows(snapshot), "Paired Endpoints: Development / Fresh Assessment",
                        "Per-seed effects first. Full eight held-out layouts, exact matching budgets/layout seeds; missing partners are unavailable. "
-                       "Budget-averaged return uses trapezoids over all five common-four checkpoints, never extrapolation."),
+                       "Budget-averaged return uses trapezoids over all five common-four checkpoints, never extrapolation.")],
+                           "Per-stream paired endpoints"),
                 _table(paired_mean_rows(snapshot), "Equal-Weight Paired Summary", "Development and fresh assessment remain separate. Ranges are descriptive, not CIs.")]
     outputs += recording_outputs(snapshot, notebook_directory or Path.cwd()) + diagnostic_outputs(snapshot)
     return outputs
