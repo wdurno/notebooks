@@ -1,5 +1,932 @@
 # Plan 19 Handoff: Phase 3 Development
 
+## Current: Fix 10 Complete And Audited (2026-12-04)
+
+**No further compute is required for the authorized Fix10 scope.** The root
+orchestration and all 16 units have `COMPLETED` seals; no incomplete unit or
+experiment/GPU worker remains. The final audit passed, one online G trajectory
+completed, and the theory notebook is unchanged. Total charged time is
+**27.832064 active hours**, below the approved 33h ceiling. The live progress
+snapshot precedes the final summary by about two seconds; use the sealed final
+summary for the final ledger. Root `error`/`message` fields carry old history;
+status, completion seals and the passed audit establish successful completion.
+Do not restart or mutate this completed campaign.
+
+Results: `numerical_experiment/picar/plan19_results.ipynb`, final Fix10 section.
+The saved notebook and artifact-only reader both report completion. The 4x fit
+finished by its existing patience rule at epoch 105, selecting epoch 65 (minimum
+validation KL .3002193). The 1x/2x/4x comparisons share 751 validation histories;
+the 4x fit uses 3,361 training histories. This initialization/capability study
+does not identify an FD-versus-replay sample-saving statistic or replicated
+agent-level significance.
+
+### Reusable Pre-Online Snapshot
+
+Canonical root: `cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2`.
+The following paths are relative to that root; preserve their configs, manifests,
+completion receipts and referenced checkpoint payloads together:
+
+| Artifact | Unit | Final recovery transaction |
+| --- | --- | --- |
+| Accepted maps/LSTM/actor, selected epoch 65 | `units/selection-048588f4c49b` | `8c810ef098c64e0cb19d28ec4e916205` |
+| Actor-preserving initialized critics | `units/initial_fit-024b721f3274` | `287591f184f54d02a11e7273611690ec` |
+| Full pre-online learner and rank64 Fisher | `units/initial_archive-3c4c79b7bd2f` | `1e5e8a4615b74fb49683cc7f3fcffde6` |
+| Full 4x fit and best-KL/best-steering states | `units/distillation-6052d36268d0` | `074f28139c5e455d9ca8d0f388be0b64` |
+| Final online state, separate from initialization | `units/trajectory-346329941404` | `40c63f1de1a54acab244c6098a43a46f` |
+
+A payload is at `<unit>/transactions/<transaction>/state.pt`. Restore the
+selected representation plus initial learner/archive for a new online run,
+not the already-tuned trajectory. Respect the pinned frozen backbone and the
+recorded feature/prompt/preprocessing contract and source/configuration closure.
+The Fisher averages all 3,361 training histories equally; no initial pi is used.
+Its diagonal accounting relative error is 1.2585e-6 (a bookkeeping check, not
+oracle-Fisher accuracy). Later online recovery did not overwrite initialization.
+
+Final audit unit: `units/final_audit-a26ccbffce3e`, transaction
+`ff0651573bea433e9c308bdb1628a351`. Root orchestration transaction:
+`4f5fcce608984488a57838449253e05e`. At closeout review, completion-manifest,
+final-file and recovery-payload hashes verified for root orchestration, the
+selection, critics, initial archive, 4x fit, trajectory and final audit. All
+earlier operational/reporting receipts remain preserved. Main and report tmux
+workers have exited; GPU compute is free. Subsequent work needs a new request.
+
+## Current: Fix 10 Approved For 33 Total Active Hours (2026-12-04)
+
+**Latest instruction: proceed with the recommended 33-hour total and finish.**
+The prior run stopped normally at the 25.75h preparation guard, not from a new
+numerical/reporting failure. The saved ledger is 25.752945h, cumulative support
+1,570.946330 seconds. The 4x checkpoint
+`9505da5ac0ad461687772f2220ae721e` verified: epoch 68 / cursor zero, 228,548
+exposures; best KL .3002193 at epoch 65. Eight earlier units remain sealed.
+Frozen scientific and prior budget source hashes match. Initialization and the
+one online G stream are not complete yet.
+
+The user approved **33h TOTAL**, not 33 more hours. New guards: preparation
+28.75h, scientific stop 32.25h, closing reserve .75h, protected online 3.5h.
+The 30h wrapper and receipt stay unchanged. A separately versioned launcher
+publishes its producer/runner/protocol under `reporting/budget-extension-v2`.
+Use this command from now on:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_budget33 \
+  --resume --clear-stop --offline
+```
+
+Reporting-only V6 reads the later budget receipt preferentially, validates both,
+and shows the current stop message rather than an inherited error for an
+allocation-limited pause. Its provenance goes under the V2 budget reporting
+directory; the old V5 receipt remains historical. All 60 focused tests passed.
+No scientific code/settings, data, original identity or fitting rules changed.
+The maximum-240/patience-40 fit continues; do not force acceptance of epoch 68.
+Resume the same checkpoint, not collection or a new model. The separately sealed
+4x selection and initial learner/Fisher are required before online tuning.
+
+The measured remaining forecast was 3.5--6.5 active hours before this bounded
+operational update. Timed support adds 206.978876 seconds once, for cumulative
+support 1,777.925206 seconds before normal wrapper bootstrap. The supporting
+charge and V6 reader producer/protocol are saved in the new budget directory.
+Never re-add previous support or charge node borrowing. Main/report sessions
+and append-only logs retain their names. The new main worker has published
+`running` / 33h at about 25.823 charged hours, and the report helper is live.
+The notebook reader confirms 33h / preparation28.75h while the historical
+receipt remains30h. Recovery completed and the fit advanced to saved epoch 69 /
+cursor 3,361, with 235,270 exposures at about25.865 charged hours. New transaction
+`663023a733764ad3b700831964f34146` passed manifest/payload verification;
+scientific and V2 budget-producer hashes still match. Both detached workers are
+live, the GPU is in use, and actual notebook output shows the new limits.
+Do not duplicate workers. Initialization/online results remain incomplete.
+
+## Current: Fix 10 Resuming The Saved 4x Fit (2026-12-04)
+
+The user requested resumption. No tmux worker survived, and the GPU was free.
+Verified the paused transaction `4c3b2a809f7d411eb63f1f580b955b64`, including
+its manifest, state payload, model/optimizer state, epoch 35 / cursor 320 and
+117,955 exposures. Frozen scientific sources, the budget wrapper/recorded runner
+and V5 reporting producer all match their saved hashes. The new main tmux
+`plan19-fix10` uses the same budget-wrapper resume command and append-only log.
+Recovery completed: sealed collection/features and 1x/2x fits were reused, and
+the 4x fit advanced to saved epoch 36 / cursor 3,361, with 124,357 exposures.
+New transaction `3204216a2bd74c72a37e5a6f027ddac4` passed manifest/payload
+verification and frozen source hashes still match. Both main and notebook
+refresher sessions are live, with GPU activity and current notebook output.
+At that check the ledger was about 25.487 active hours. Do not duplicate workers.
+
+The restart ledger is 25.420950 active hours, with 19.743 minutes before the
+unchanged 25.75h preparation guard and 4.579h below the 30h total cap. The user
+was explicitly warned that reaching the guard will checkpoint the campaign;
+this resume does not authorize extending the guard, shortening fitting or
+consuming protected online/closing allocations. No extra support charge or
+scientific change was introduced. Completed collection/features and the 1x/2x
+fits remain sealed; only 4x may continue to selection and online initialization.
+The next entry records the exact saved fit and completed unit paths.
+
+## Current: Fix 10 Gracefully Paused During 4x Fitting (2026-12-04)
+
+**Latest user instruction: halt for node borrowing. Do not resume until asked.**
+The ordinary Fix10 stop command was issued. Main exited normally with status
+`paused`; the lightweight reporter rendered the paused notebook and exited.
+No forced termination or scientific change was needed. The root `STOP` marker
+remains and must be explicitly cleared only after a new resume instruction.
+
+Canonical root: `cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2`.
+Eight units are sealed: software, numerical, reuse, resource, collection, frozen
+features, and the 1x/2x distillation fits. The full corpus is **4,112 usable
+histories: 3,361 training / 751 common validation**. No new collection is needed.
+
+| Saved fit | Unit | Training histories | Selected epoch | Selected validation KL |
+| --- | --- | ---: | ---: | ---: |
+| 1x, sealed | `distillation-52d5919c86f1` | 807 | 63 | .8740925 |
+| 2x, sealed | `distillation-2d60f7e97590` | 1,615 | 98 | .3707036 |
+| 4x, incomplete | `distillation-6052d36268d0` | 3,361 | pending | pending |
+
+The active 4x recovery checkpoint is transaction
+`4c3b2a809f7d411eb63f1f580b955b64`, saved epoch 35 / cursor 320, with
+117,955 optimization exposures. Its manifest and state payload hashes verified.
+Parameters, optimizer, scheduler, curves and best candidates are present in
+the trusted recovery payload. Resume this same fit; do not restart it or treat
+its current metrics as a sealed data-size result. The frozen scientific hashes,
+budget wrapper and transformed-runner hashes also verified.
+
+The ledger is **25.420950 active hours**, with cumulative support
+1,570.874339 seconds already included. Borrowing is excluded. The approved total
+ceiling remains 30h: about 4.579h total remains, but only **.329h (19.7 minutes)**
+until the 25.75h preparation guard that protects the online/closing allocations.
+At the next resume, inspect remaining preparation against that guard; do not
+silently extend it, lower fitting requirements or consume the protected online
+allocation. Neither the selected 4x initialization, initial learner/Fisher nor
+online stream has been completed yet. Preserve the existing sealed fits and
+eventual separate post-initialization artifacts.
+
+After renewed user authorization, the normal resume command is:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_budget \
+  --resume --clear-stop --offline
+```
+
+Do not re-add earlier support charges. Use the existing main log/session and
+start `plan19-report-fix10` only after root progress becomes `running`, otherwise
+the helper immediately exits on the saved paused status. Reader V5 is repaired
+and tested (49 checks); its recorded producer/protocol remain under
+`reporting/summary-reader-v1`. The inherited root error text about summary size
+is historical, not a new failure. The paused message confirms the clean stop.
+
+## Current: Reporting Repaired; Fix 10 Preparing Features (2026-12-04)
+
+The collection completed and sealed: **3,084 new usable histories / 4,112 total**,
+753 new episodes and 15,538 new raw physical intervals. Student fitting had not
+begun. An automatic report refresh then stopped the campaign because its valid
+33,016,575-byte collection summary exceeded the reader's 8 MiB limit. The
+1,192,013 JSON values also exceeded the inherited 500,000-value limit. The
+notebook itself was only about 6.22 MiB. Saved status became `failed` at
+21.622953 charged hours; both workers exited. No data was lost.
+
+The user authorized repair and resumption. Reporting-only V5 now has separate
+completed-collection limits of 64 MiB / 2,000,000 JSON values. Ordinary summary,
+progress, aggregate, depth/array, finite-value, schema and path guards remain.
+49 focused reporting/budget/numerical tests passed. The actual notebook rebuilt
+in 1.7s, with historical cells and all 15 sealed summary/manifest/marker files
+unchanged. Verified the collection's completion seal and all frozen scientific
+and budget-producer hashes. No scientific source/settings or completed artifact
+changed; no collection-performance repair was introduced.
+
+Evidence: `reporting/summary-reader-v1/{protocol.json,producer.py,support-charge.json}`
+under the canonical V2 root. Timed repair adds **168.589210 seconds once**;
+cumulative support passed to the wrapper is 1,570.822266 seconds, before its
+normal bootstrap accounting. Do not re-add this charge on future resumes.
+The 30h total / 25.75h preparation / 29.25h scientific guards remain unchanged.
+
+`plan19-fix10` and `plan19-report-fix10` restarted with their existing append-only
+logs. Recovery completed and the sealed collection was reused, with no new
+collection. The campaign advanced to `features_raw-277aa7d09c10`: 16 / 4,112
+histories at about 21.715 charged hours. New feature transaction
+`3c5df3e455974e07b378463441c999ed` passed manifest/payload verification; all
+frozen scientific hashes still match. Both tmux workers are live, with GPU
+activity and refreshed notebook output. The saved root `error` text is carried
+from the previous failed invocation; while status is running it is historical,
+not evidence of a renewed failure. No new traceback occurred after restart.
+The ordinary budget-wrapper command below remains correct for future resumes
+(without a new support charge). Preserve the sealed collection and eventual
+pre-online initialization snapshots; inspect processes before creating any
+worker.
+
+The user's busy `code` process was Pylance's Python language server (PID 12446,
+about 119% CPU in the inspection), not the experiment. No VS Code process or
+settings were changed. Pylance's own log additionally showed JavaScript heap
+out-of-memory crashes/restarts and slow enumeration of 3,571 workspace source
+files. Excluding generated cache data from analysis is a plausible mitigation;
+the log does not isolate which files caused the heap exhaustion.
+
+## Current: Fix 10 Resumed And Advancing (2026-12-04)
+
+The user requested resumption after another node interruption. No experiment
+or tmux worker survived. The latest collection transaction
+`5222337ec26d4204a61f7898b94a9b8d` passed manifest and payload verification;
+all frozen scientific hashes, the budget wrapper and its recorded runner also
+matched. The saved ledger is **19.514906 active hours**, against the approved
+**30-hour total**. Node borrowing is excluded; do not reset or re-add support.
+
+The saved corpus contains **4,059 usable / 3,314 training histories**, including
+the reused collection. Minimum targets remain 4,112 / 3,228, so 53 more usable
+histories are required; the training minimum is already met. The new collection
+has 14,417 raw physical intervals, 699 completed episodes and 21 rows in the
+unfinished episode. Raw intervals are not usable-history counts. No student
+fit or online learning stream has begun.
+
+The existing budget-wrapper resume command below restarted `plan19-fix10` and
+the lightweight `plan19-report-fix10` notebook refresher, with their original
+append-only logs. Recovery completed: new transaction
+`c05401d81ff04514985654b015dc28c4` passed manifest/payload verification and
+contains 4,060 usable / 3,315 training histories and 700 completed new episodes.
+Collection advanced to 14,426 raw intervals at about 19.570 charged hours.
+Both detached workers are live, the GPU is in use, and the notebook refreshes;
+no error was reported. Inspect processes before restarting; do not duplicate
+workers. No scientific setting, source, data target or numerical
+method changed. The performance repair remains explicitly deferred debt.
+Preparation stops at 25.75 charged hours to protect online and closing work.
+Preserve the separate sealed post-initialization artifacts before online tuning.
+
+## Current: Fix 10 Resuming With Approved 30-Hour Total (2026-12-03)
+
+**Latest restart:** the user requested resumption after the node had stopped.
+No tmux/GPU worker survived. The collection manifest/payload and all frozen
+scientific hashes verified, as did the recorded budget wrapper and transformed
+runner. Saved transaction `7ae9bb5444284fd6b41496e44d1a2f95` contains 11,091 raw
+intervals, 544 completed new episodes and two rows in the unfinished episode.
+The combined corpus is 3,892 usable / 3,175 training histories; targets remain
+4,112 / 3,228. The ledger is 14.132647 active hours, before normal recovery
+watermark/bootstrap accounting. No student fit or online stream has begun.
+The ordinary budget-wrapper command below has restarted `plan19-fix10`, with
+the same append-only log; `plan19-report-fix10` is also restored. No extra
+implementation charge, new configuration or performance repair was introduced.
+Initial journal replay is CPU/disk work and can precede a fresh GPU heartbeat.
+Restart completed: collection advanced beyond n=11,104 at about14.183 charged
+hours and produced verified transaction `50e06a02c8c44eb3a735977207c3f4b4`.
+Both tmux workers are live; no error was reported. The notebook refresh is active.
+
+**Latest user instruction: resume Fix 10.** The user explicitly approved **up to
+30 total active hours**, including the 10.36 hours already spent. Performance
+optimization remains deferred engineering debt. Verified the latest collection
+checkpoint and every frozen scientific source hash before restart. Main tmux
+`plan19-fix10` now uses the separately versioned operational budget wrapper;
+inspect actual progress and processes before starting any worker.
+
+The canonical V2 root, original resolved configuration hashes, units, scientific
+sources and settings are unchanged. A narrowly checked AST transformation changes
+only the two stop comparisons and the live budget display. Preparation guard
+25.75h, scientific stop 29.25h, closing reserve .75h; 3.5h online allocation remains
+protected. Original producer, transformed runner and authorization protocol are
+published under `reporting/budget-extension-v1`. Seven focused wrapper tests
+passed, including original-identity preservation and rejected scope/source
+changes. Do not edit the frozen campaign to change the budget.
+
+**Use this resume command from now on**, not the older 18-hour entry point:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_budget \
+  --resume --clear-stop --offline
+```
+
+The first invocation includes cumulative support 1,402.053515 seconds plus its
+own bounded bootstrap work; do not re-add that work on later resumes. Node
+borrowing remains excluded. Use the ordinary
+`python -m numerical_experiment.picar_alignment_coverage stop` for graceful
+stopping. Keep the same append-only main log and reporting session/helper.
+The V4 reporter reads the authorization receipt, displays the approved 30h cap
+and identifies earlier 18h warnings as superseded historical forecast context.
+No data targets, extra arms, performance repairs or new model choices were added.
+
+Restart verification advanced collection beyond the interrupted episode to
+n=8,620 at about 10.461 charged hours, without error. New transaction
+`210b2e5dfa2b44259277e9266f5bb945` passed manifest/payload verification; frozen
+scientific hashes still match. Cumulative support after wrapper bootstrap is
+1,402.117150 seconds. Both detached sessions are live, the notebook shows the
+30h authorization, and the combined budget/reporting/retention checks passed
+36/36. These are running operational checks, not student-learning results.
+
+### Earlier Review And Snapshot Requirements
+
+**Latest decision:** document checkpoint performance as deferred engineering
+debt; do not implement the proposed performance repair now. The user prioritizes
+reusable initialized models. Plan 19 section 21 records the existing durable
+pre-online snapshot: accepted `selection-*` representation plus the complete
+`initial_archive-*` learner/EWC state, with source/configuration dependencies.
+These are sealed before online tuning and are not touched by the online unit's
+rolling recovery checkpoints. The final handoff must name their exact paths and
+receipts. Also retain every nested fit's best-KL/best-steering states. Ordinary
+intermediate model states are not all retained: each incomplete unit keeps two
+rolling recovery payloads. The initialization does not exist yet because
+collection has not finished. No new ceiling or compute restart was authorized.
+The expanded CPU handoff/retention tests passed (2/2), including restoration
+after a separate online unit rotated its recovery checkpoints.
+
+**Latest user instruction: review the remaining forecast, not resume.** The node
+was borrowed without a graceful stop. No experiment/tmux worker remains; root
+progress still says `running` because it is the last saved heartbeat. Do not
+misinterpret that status or charge the intervening downtime. The latest trusted
+collection checkpoint's manifest/payload hashes verified: transaction
+`a3219ff7d6054e878c09220ac9b736c4`, 8,606 raw intervals, 427 completed episodes,
+13 rows in the unfinished episode, 2,710 new usable histories. Including reuse:
+**3,738 usable / 3,046 training histories**, with 374 / 182 still required.
+No new student fit, feature-preparation unit or online learning stream exists.
+Four readiness units are sealed. The last ledger is 37,280.463443 seconds
+(10.355684 hours); allow the existing conservative recovery watermark on resume.
+
+Read-only review found an operational bottleneck, not merely a larger dataset.
+Usable-history throughput fell from about 622/hour at charged hours1--2 to
+64/hour at 9--10 and 57/hour over the last .35h. The collection has 18,481
+checkpoint commits; current recovery state is 38.5MB and took 1.57s median to
+serialize on two CPU threads, without disk I/O. Removing only `initial_records`
+in a disposable serialization probe reduced that to .349s. Existing artifacts
+were not changed. Journal manifests account for 479GB cumulative recovery
+payloads, not 479GB retained storage (collection occupies about 5.2GB).
+Chronological five-episode probes showed completed inference growing from
+.658s to1.289s and frequent deadline expiration; bookkeeping contention is a
+strong hypothesis, not an isolated causal result.
+
+Continuing unchanged: **11--18 additional active hours, roughly21--29 total**,
+conditional on throughput not worsening. The existing 13.75h preparation guard
+would stop the campaign before completion. Do not silently extend either that
+guard or the 18h ceiling. Recommended next discussion: a separately versioned
+compact/checkpoint collection-performance repair, then a bounded real-time
+resource check. Its conditional target is 8--13 more hours including repair,
+roughly 18--24 total, assuming 200--400 usable histories/hour. That rate is NOT
+yet demonstrated. A 24h total ceiling is proposed for discussion, not authorized.
+
+Full evidence/ranges are in Plan 19 section 20 and the ignored sidecar
+`reporting/forecast-review-v1.json`. The reporting-only V3 reader exposes the
+review in the notebook instead of presenting the stale 8--14h pilot as current.
+Its 26 focused tests pass. No scientific code/settings, canonical progress,
+completed artifacts or compute limits changed. No GPU work was run for review.
+
+### Previous Resumption And Pause Notes
+
+The following entries are historical. The stopped/review-only status above
+takes precedence over their earlier authorization to execute.
+
+**Latest user instruction: resume.** The saved checkpoint and all frozen
+scientific source hashes verified. Main tmux `plan19-fix10` restarted the same
+V2 campaign with `--resume --clear-stop --offline --stage all`, reusing all four
+sealed readiness units. Frozen Qwen loaded successfully. The reporting session
+`plan19-report-fix10` is running and refreshing the notebook. No scientific
+settings, data targets or code changed. Inspect live progress/processes before
+starting any worker; do not duplicate the running campaign.
+
+The 23,033.168245-second ledger at the preceding pause is carried forward;
+node-borrowing time is excluded. The counts/checkpoint below are the verified
+restart point, not a claim that collection is complete. The remaining command
+covers collection, feature preparation, nested fitting, initialization and the
+one approved online trajectory, subject to the unchanged 18-hour ceiling.
+
+**Preceding user-requested pause (historical):** The campaign saved its collection
+checkpoint and exited normally. The GPU worker has exited and the lightweight
+reporter wrote the paused notebook view. No experiment GPU process remained at
+that pause; the latest resume instruction above supersedes the stopped state.
+
+Latest verified checkpoint: `units/collection-429ee72b517c`, transaction
+`d5a59de864f64860a9fc412e39a37c95`. Its recovery manifest and checkpoint payload
+hashes matched. Collection has 5,670 new raw physical intervals, 289 completed
+new episodes, and 20 rows in the unfinished episode. There are 2,342 new usable
+teacher histories: 1,930 training / 412 validation. With the reused collection,
+the corpus has **3,370 usable histories / 2,737 training histories**, toward
+minimum targets 4,112 / 3,228. No Fix 10 student fit or online learning stream
+has started; four readiness units remain sealed. Raw intervals include fallback
+commands and are not interchangeable with usable teacher histories.
+
+The cumulative ledger is 23,033.168245 active seconds (6.398102 hours), including
+V1 and support work. Preserve this ledger; do not count node borrowing or add
+previous support charges again. Resume the same V2 root and unfinished episode:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_coverage \
+  --resume --clear-stop --offline --stage all
+```
+
+The ignored resolved configuration retains the explicit model override. Before
+launching, inspect progress and processes to avoid duplicate workers. Detached
+main/report session names and append-only logs are documented below. Collection
+is incomplete; 742 more usable histories are needed for the total-count target,
+and the training-count minimum must also be met. Reassess the remaining forecast
+after collection: the latest fallback-heavy collection was slower than the
+opening estimate. Do not silently lower data targets or the protected online
+allocation to compensate. The 18-hour total ceiling remains unchanged.
+
+**Prior resumption (historical):** The main worker restarted in detached tmux
+`plan19-fix10` after verifying the saved collection checkpoint and every frozen
+scientific source hash. Its four sealed readiness units were reused, and it
+continued the V2 root below. Earlier node-borrowing time is excluded from
+the ledger. The previous pause audit below remains a historical restart point,
+not the current paused status. Inspect root progress and host sessions before
+starting any worker; never duplicate this job.
+
+Restart verification advanced to 1,837 new raw intervals, 109 complete new
+episodes, 1,233 new usable histories and 22 rows awaiting labeling in the
+current episode. The combined corpus was 2,261 usable / 1,835 training histories
+at that check. The checkpoint manifest and payload hashes matched again, and
+the campaign heartbeat was about 2.05 cumulative active hours with no error.
+These were a running snapshot, not final collection denominators. Both tmux
+sessions were live then; the main command covers the remaining full pipeline.
+
+The reporting-only reader is now V2. It restores provisional epoch curves from
+the matching active child's scalar preview without mixing stale unit previews
+or treating them as sealed results. All 25 focused reporting tests pass; frozen
+scientific source hashes still match. The live refresher automatically reloads
+the reader. No model, optimizer, sampling or numerical settings changed.
+
+**Prior user-requested pause:** collection checkpoint saved and verified; both the
+main experiment and reporting tmux sessions have exited. No experiment GPU
+process remained at that pause. The new resume instruction above supersedes it.
+
+The V2 ledger is 7,213.809572 active seconds (2.003836 hours), including the
+preserved V1 attempt and support charges. Node borrowing must not be charged.
+Collection saved 1,797 new raw physical intervals, 108 completed new episodes
+and three rows in the unfinished episode. There are 1,226 new usable teacher
+histories (1,021 training / 205 validation). Including the reused collection,
+the corpus currently has 2,254 usable histories and 1,828 training histories;
+the targets remain at least 4,112 and 3,228 respectively. Raw intervals are not
+interchangeable with usable teacher targets. No Fix 10 student fit or online
+learning stream has begun; four readiness units are already sealed.
+
+The active unit is `units/collection-429ee72b517c`; its verified `CURRENT.json`
+points to transaction `e93458b9154f4607bef3388f15b847fc`. Recovery-manifest and
+checkpoint hashes matched. Resume the same root, episode and random streams,
+not a new collection. After authorization, from the repository root:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_coverage \
+  --resume --clear-stop --offline --stage all
+```
+
+The current default is the V2 root below; its ignored resolved configuration
+retains the model override. Keep the existing cumulative support charge rather
+than adding earlier work again. For detached execution, launch this command in
+tmux and append to the existing main log. The reporting helper can be restarted
+separately as documented below. Always inspect progress/processes first to avoid
+duplicate workers. The notebook has been refreshed to show the paused state.
+
+The user authorized all of Phase 3 Fix 10, with its proposed 18-hour incremental
+active-time ceiling. Package: `numerical_experiment.picar_alignment_coverage`.
+Root: `cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2`.
+The latest scientific specification is the final Fix 10 section of `plan19.md`.
+Do not resume Fix 9: it failed during G2 rank-64 SVD compression at n=526;
+only G1 sealed, and the parent never completed. Its 1,028 stationary teacher
+histories remain reusable; its parameters/Fisher are not reused.
+
+Fix 10 uses S128 only, direct ordered vision tokens, the teacher's canonical
+navigation prompt for contextual prefill features, 1x/2x/4x nested data fits,
+at least 4,112 usable initial histories and 3,228 training histories, then one
+new 1,024-interval online G stream. Keep the game, reward, per-action guidance
+taper, rank64 EWC and head-only FD+TD recipe fixed. The numerical archive repair
+is scoped to the new learner; older scientific sources stay intact.
+
+Commands: `~/.venv/bin/python -m numerical_experiment.picar_alignment_coverage`
+with `run` (default), `status`, `report` or `stop`. Resume with
+`--resume --clear-stop --offline --stage all`; resolved model path comes from
+the existing ignored config. First profile uses `--stage resource` before
+large collection. Check actual process/progress before starting another worker.
+The `history.ipynb` snapshot preserves earlier notebook sections, and the new
+artifact-only reporter appends Fix 10 chronologically.
+
+V1 stopped in its resource pilot before collection when a strict float64 check
+mistook float32 input storage roundoff for material negative residual mass.
+V2 audits/corrects that precision boundary while preserving the diagonal;
+all V1 time is carried with `--prior-attempt`. Original Fix9 failed retirement
+was separately reproduced: its float32 SVD fails under two CPU threads and
+succeeds with one; float64 QR/core-SVD works on the same finite inputs. A new
+numerical unit checks the final repair against that saved retirement.
+
+V2 resource/software/reuse/numerical units are sealed (.351 charged hours at
+profile exit). New/inherited focused checks: 86 passed. Device profile: 88
+visual tokens, .252s single-image features, .0795s batch64/four-frame cached
+fitting, .0342s populated FD+TD update, 7.31GB device use. Offline fitted
+parameters399367; online LTM4193/STM455. Remaining forecast8--14h.
+Main run resumes in detached tmux `plan19-fix10`, logging to
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2-main.log`.
+Check session/process and root progress before resuming; do not duplicate work.
+
+Live collection stop/resume tested at n49 (2 completed episodes, 17 rows awaiting
+labels), .428 charged hours; resumed and advanced beyond n63 with no reset.
+Main log remains append-only. Focused acceptance now87passed, including a tiny
+feature -> actor-preserving critic -> equal-weight Fisher handoff. Current
+scientific source hashes are frozen; reporting-only edits remain permitted.
+
+A reporting-only refresh helper runs in separate tmux session
+`plan19-report-fix10`, logging to `alignment-coverage-fix10-v2-report.log`.
+It reloads the lightweight reporter every 30 seconds and exits when the campaign
+stops. The notebook now links bounded `.video.json` receipts from incomplete
+units, explicitly provisional, without using them as sealed outcome statistics.
+Restart it after a pause with
+`~/.venv/bin/python -m numerical_experiment.picar_alignment_live_report`;
+`--once` forces a fresh rendering. It takes an advisory lock to prevent duplicate
+report workers. Main scientific sources/settings and archived units are unchanged.
+Reporting regression tests now22passed; combined focused coverage88tests.
+
+## Current: Fix 9 Authorized; Implementation In Progress (2026-12-01)
+
+**Latest restart:** both matched fits and all four development panels sealed.
+Selection chose S128, best-KL checkpoint epoch 77, mean development task return
+-19.3262. None of the four candidates won a development episode; retain that
+limitation and proceed with the best valid initialization as prescribed.
+The reporter then rejected selection's integer `episodes=8` as if it were an
+episode list. This was a reporting-only schema defect, not lost numerical work.
+The reader now dispatches that field by operation and validates its positive
+count. Focused reporting/alignment/closeout tests pass 24/24.
+The same V3 root is resumed in tmux `plan19-fix9`, logging to
+`spatial-student-fix9-v3-report-resume.log` in the phase3 cache. Cumulative
+support is now 1,590 seconds (300 seconds for this correction/diagnostic work).
+All 137 frozen numerical sources still match; do not start a duplicate worker.
+The signed steering diagnostic is complete under
+`reporting/alignment/8a12fe372d0f`: 24 direction/split/checkpoint summaries,
+no new acquisitions or training. The latest report consumes these small JSON
+summaries; its archived producer is checked during closeout.
+
+**Latest milestone:** stationary collection sealed at 1,260 raw intervals,
+1,028 usable teacher histories and 81 complete episodes (32 successes).
+Teacher target counts: left 193, right 187, straight 543, reverse 39 and
+look-forward 66. The 232 fallback intervals are retained in the physical-clock
+count but do not create teacher targets. Median camera-to-command latency was
+.917 seconds, p95 1.028 seconds. The V3 campaign has entered frozen spatial
+feature caching at approximately 1.63 cumulative active hours. No matched
+student fit or online stream has completed yet. Inspect live progress before
+reusing the session ID below.
+
+**VS Code reload recovery:** reloading the editor interrupted the harness and
+terminated its unified-exec worker during semantic feature caching (last visible
+progress: 520/1,028). No experiment process survived; the remaining Python
+process was the notebook kernel. All 137 frozen numerical source hashes matched.
+The ordinary resume command now runs detached in tmux session `plan19-fix9`,
+logging to `spatial-student-fix9-v3-window-resume.log` in the phase3 cache.
+The cumulative support argument remains 1,290 seconds; do not re-add earlier
+runtime. Inspect tmux/progress/GPU state before launching a duplicate. This is
+an operational persistence change, not a new scientific version or dataset.
+
+**Matched fitting:** semantic features sealed with 807 training / 221 validation
+histories, using the episode-level split. S64 sealed after 153 epochs (208.5 s),
+best validation-KL epoch 113 (KL .8926) and best steering epoch 134 (balanced
+RMSE .3186 rad). Its navigation development is underway; S128 is still pending.
+The separately versioned `numerical_experiment.picar_spatial_alignment_audit`
+entry point is ready to recover the planned signed steering error by direction
+from cached features and both sealed fits, without any new observations or
+training. Run it once both fits seal with `--root <canonical-root>`. Its output
+goes under `reporting/alignment`, outside the worker's scientific unit namespace,
+so the already imported report code can safely ignore the new supplement.
+The latest reporting producer consumes that bounded JSON summary; final report
+CLI refresh is required to show it. Focused reporting/audit tests passed 23/23.
+
+The user authorized executing **Phase 3 Fix 9**, with the drafted 14-hour active
+ceiling. Fix 8 is complete and must not be resumed. New package:
+`numerical_experiment.picar_spatial_student`; proposed root:
+`cache/numerical_experiment/picar/phase3/spatial-student-fix9-v1`.
+**Current full execution: V3**, detached tmux session `plan19-fix9`, logging to
+`spatial-student-fix9-v3-report-resume.log` under the phase3 cache. Canonical root is
+now `cache/numerical_experiment/picar/phase3/spatial-student-fix9-v3`.
+V1 exited before collecting data: its spatial wrapper failed the frozen
+teacher's explicit Qwen-encoder type check. Teacher calls now use the original
+encoder through an explicit delegate; learner calls retain spatial features.
+V1's two completed units and error are preserved. V2 carries its 1,100.974-second
+active ledger once, plus a 120-second support increment (1,140 cumulative).
+V2's resource/teacher diagnostics completed at 1,433.641 total active seconds.
+Its resource test exposed a cached processor cap: nominal 448x336 and 320x240
+both produced 88 image tokens. V3 explicitly passes the selected pixel limit
+at each learner processor call and records effective dimensions. It carries
+the entire V2 ledger and another 120-second support increment (1,260 cumulative).
+No initialization dataset or learning stream was collected in V1/V2. The
+resource panel now also measures cached offline fitting at both hidden sizes.
+The `--stage resource` invocation exited successfully at 1,703.488 cumulative
+active seconds. Full `--resume --stage all --offline` launched around 07:00 PST.
+It reuses completed units and continues fresh stationary collection.
+Selected resolution is 320x240, effective 308x224 / 88 image tokens, versus
+the prior 24 tokens; true 448x336 produces 192 tokens. Feature timing is .144 s
+at selected resolution. Cached 64-history fitting costs .0093/.0115 s for
+64/128 units; FD+TD updates cost .0321/.0339 s. Device use is about 7.1 GB.
+Teacher live command latency median .908 s and p95 about .924 s. The two
+diagnostic episodes did not win; one contained five right-steer decisions.
+Diagnostics are not part of initialization or fresh evaluation evidence.
+
+A deliberate live recovery check cleanly stopped collection at n=484,
+427 usable histories, 31 completed episodes plus six rows in the current
+episode. The worker exited normally and resumed the same episode, advancing
+to n=494. This also loaded reporting-only improvements. The cumulative
+support charge is now 1,290 seconds; prior runtime remains in the ledger.
+Five readiness units were already sealed and were reused. Intermediate runtime
+checkpoints contain trusted-local protocol dataclasses; read them through
+RunStore's trusted loader, not the weights-only sealed-unit reader. Completed
+collection/learning units clear the live session before sealing.
+
+The separate `numerical_experiment.picar_spatial_closeout` entry point performs
+the final source/archive/frame/media/history verification once the scientific
+campaign is complete. It has not been run against an incomplete campaign.
+After completion, explicitly refresh with the report CLI before auditing, so
+the latest reporting-only producer is captured. Its tests currently pass.
+Do not launch another GPU process concurrently. Inspect progress and live
+processes rather than trusting this session identifier after a restart.
+Initial implementation/support was 1,020 seconds; do not re-add it on resume.
+
+Use `~/.venv/bin/python`. Host CUDA works; the restricted subprocess environment
+cannot initialize CUDA. Primary disk has about 474 GB free at opening. An
+explicit model-path override can reuse the previously downloaded Qwen; do not
+make that path a source-code dependency. The new campaign keeps a frozen
+quantized backbone, new spatial summaries and matched 64/128 student fits.
+All demonstrations are newly collected under revised stationary initial A;
+old narrow-layout histories and the old Fisher are excluded.
+
+Parent owns model, resource profile, data, numerical fitting, trajectory and
+campaign integration. The geometry sidecar completed its changes and tests;
+reporting-only work can finish without changing frozen numerical source identities.
+Initial implementation began around 06:31 PST;
+charge that support interval once through the cumulative `--support-seconds`
+argument. Do not charge node-borrowing pauses or re-add prior runtime as support.
+
+Entry point supports `run|status|report|stop`, `--root`, `--resume`, `--clear-stop`,
+`--model-path`, `--offline` and `--stage software|geometry|resource|initialization|all`.
+Commands are acceptance-tested; inspect source and progress before reuse.
+Preparation is limited to six hours; seven learning hours and one closeout hour
+are protected. The early resource report must appear before full collection.
+
+## Current: Fix 8 Complete; GPU Free (2026-11-30)
+
+**Fix 8 is complete: 16/16 scientific units sealed, both full G streams and
+every planned endpoint test finished.** Final-case host worker 70862 exited
+successfully; no experiment worker remains. The canonical root remains
+`cache/numerical_experiment/picar/phase3/coaching-fix8-v5`. Latest log:
+`coaching-fix8-v5-final-case.log`. Normal completed readback is safe and does
+not train, load Qwen or mutate the completion receipt. Do not start a new
+experiment, calibration, U condition or category B without a new instruction.
+
+The user explicitly clarified the earlier keep-reserve selection as a client
+eccentricity and authorized completion. The separately archived final-case
+wrapper moved only the operational guard to 7.9 hours, keeping the original
+eight-hour ceiling and all 126 numerical source hashes unchanged. Previous
+closing protocols and the earlier partial audit remain preserved. The final
+campaign ledger is 28,316.212732 seconds (7.86561 hours), with about 102 seconds
+of post-campaign closing work at verification; waiting/borrowing is excluded.
+
+Final results:
+
+| Stream | New intervals | Training episodes | Initial A | Moderate A |
+| --- | ---: | ---: | ---: | ---: |
+| G1 | 1,031 | 73 | 1/8 | 2/8 |
+| G2 | 1,032 | 77 | 1/8 | 2/8 |
+
+Each shares the same accepted initialization. On the repeated common four,
+success stayed 1/4 in both environments and both streams. G2's initial-A
+2/4 intermediate result did not persist. Moderate-A common-four mean-return
+changes were +.48975 and -.08100: no consistent persistent unassisted navigation
+gain was demonstrated. There is no matched fresh U comparison or S estimate.
+
+The notebook is refreshed with a concise endpoint table, this qualification,
+the separately recorded final-case allocation, all three cue-timing summaries,
+and all selected recording groups (zero selected clips missing). One additional
+saved-episode video was rendered without new inference or trials. Earlier
+notebook history is unchanged.
+
+**Final immutable verification:**
+`reporting/closeout/51e953a874ac508f` under the V5 root. It contains the final
+report producer, reporting/final-case tests, complete audit and runtime record.
+Checks passed for 24 sealed payloads, 361 media/source artifacts, 126 frozen
+numerical producers and their archived copies, all 72 historical notebook
+cells and the unchanged theory notebook. Both operational allocation producers
+were verified. The full targeted regression suite passed **209 tests** in
+28.07 seconds. `git diff --check` passed. No commit was requested.
+
+## Previous: Fix 8 Budget Pause; One Final Test Episode Remained
+
+Both G streams finished acquisition and fitting: G1 n=1,031 / 73 training
+episodes, G2 n=1,032 / 77 training episodes. G1 is sealed; G2 has 15/16 final
+test episodes saved, missing only the last moderate-A endpoint episode. The
+closing-reserve worker 59218 exited at 27,938.384639 charged seconds (7.76066 h;
+the current simulator checkpoint transaction accounts for the small overshoot).
+All experiment GPU workers have exited. There is no live job to monitor.
+
+**Latest user decision (2026-11-30): finish the last case and close out.** The
+user explained that the preceding keep-reserve selection was a VS Code client
+eccentricity and explicitly renewed permission to complete. The separate
+`numerical_experiment.picar_timely_final_case` entry point accepts only the
+saved 15/16 final-test state on first activation, or its own interrupted resume.
+It records its producer/protocol under `reporting/final_case_finish`, preserves
+the original closing protocol and all 126 frozen numerical sources, and moves
+only the scientific stop guard to 7.9 hours. The absolute ceiling remains eight
+hours, leaving six minutes for the already prepared closing checks. Seven
+focused tests passed. No new learning, initialization or calibration is needed.
+Use `--root <V5-root> --resume --offline` with this new entry point; add
+`--clear-stop` only when resuming an explicitly lifted user pause. Inspect live
+processes first. The previous ordinary and finish commands retain their older
+guards and are not the current continuation path.
+
+Current root: `cache/numerical_experiment/picar/phase3/coaching-fix8-v5`.
+Last log: `coaching-fix8-v5-finish.log`. The refreshed notebook explicitly says
+the second endpoint is provisional, with 15/16 test episodes saved; it is not
+pooled with sealed results. Reporting tests now pass 41/41; the earlier full
+acceptance rerun passed 199/199 before the one new partial-status regression.
+`git diff --check` was clean before that final reporting-only addition.
+
+Immutable partial recovery proof and the current report producer are in
+`reporting/closeout/3b5974e2c3348612`: 20 sealed payloads checked (14 scientific
+units plus six supplementary media units), both pending checkpoint states
+hashed, all 126 numerical producers and archived copies unchanged, theory and
+historical notebook cells unchanged. This is a **partial recoverability audit**,
+not a false campaign-completion certificate. Missing selected media currently
+count zero for sealed units. Once G2 seals, recheck its selected media, generate
+its cue-timing sidecar, regenerate the report, and run the complete verifier.
+
+Latest descriptive results: G1 full endpoints initial A 1/8, moderate A 2/8;
+common-four success counts stayed 1/4 in both environments. G2 full initial A
+also 1/8; common-four initial A returned from an intermediate 2/4 to endpoint
+1/4. G2 common-four moderate A stayed 1/4, with endpoint return 3.832566 versus
+3.913566 at initialization. Its 7/8-case moderate endpoint is provisional
+(2 successes so far); do not report it as a complete eight-case result. There
+is no demonstrated persistent unassisted-navigation gain from this repair.
+
+## Current: Fix 8 Implementation; Eight-Hour Incremental Cap (2026-11-29)
+
+**2026-11-30 reboot recovery:** the user borrowed/rebooted the node without
+notice. No Python worker survived; CUDA is available. The normal V5
+`--resume --clear-stop --offline` command was relaunched in host session 75009,
+logging to `coaching-fix8-v5-resume.log`. The saved second stream was at n=632,
+14/16 units sealed, one complete stream, 6.438 active hours; all 126 numerical
+source hashes match. The node-borrowing interval is excluded. The closing-reserve
+wrapper was not activated at resume. Focused acceptance rerun: 199 passed in
+27.59 seconds. Inspect current progress/processes before trusting this session ID.
+
+**Closing-reserve path is now active:** the resumed worker exited cleanly at
+7.500024 active hours during final evaluation, with G2 acquisition/fitting done
+at n=1,032 / 77 training episodes. Its endpoint initial-A panel had two saved
+cases; 14/16 units remained sealed. Host session 59218 now runs
+`numerical_experiment.picar_timely_finish --root <V5-root> --resume --offline`,
+logging to `coaching-fix8-v5-finish.log`. Scientific hard stop is 7.75 hours,
+absolute cap still eight. After a further reboot/user pause, resume through
+that wrapper (with `--clear-stop` when explicitly resuming a user pause), not
+the ordinary 7.5-hour command. Its protocol and producer are archived under
+`reporting/closing_reserve`. Do not launch a duplicate; inspect processes first.
+
+The user authorized executing Phase 3 Fix 8. Implementation began at Unix UTC
+1796006365 (2026-11-29); charge active support time from that point once, then
+the campaign's monotonic ledger. Preparation is capped at 2.75 hours, 4.75 hours
+are protected for two full G-only 1,024-interval streams, and .5 hours are
+reserved for closeout. No new U campaign or category B. The GPU and venv CUDA
+work with host execution; sandbox PyTorch CUDA initialization is restricted.
+
+New entry point: `numerical_experiment.picar_timely_coaching`. Implementation
+is complete; the repaired V5 campaign is underway. The current output is
+`cache/numerical_experiment/picar/phase3/coaching-fix8-v5`, with staged
+`--stage software|coach|initialization|all`, `--resume`, `--clear-stop`, and
+`status`, `report`, `stop` commands. Do not start a duplicate worker: inspect
+that root's progress and live processes first. Earlier Fix 7/6 entries below
+remain historical.
+
+Per-action Bernoulli gates retain Fix 6's acquisition taper: .5 through n=128,
+smoothly zero by n=768; no new guidance in the final quarter. Initialization
+is stationary initial A with .5 per action. Cues bind to actual delayed command
+receipts and expire for subsequent decision context; media captions identify
+the executed action's cue. Geometry remains external text coaching, task
+reward and the calibrated rank-64 FD+TD learner remain fixed.
+
+Two bounded Sol sidecars own `picar_timely_coaching/coach.py` + coach tests,
+and `report.py` + report tests. Parent owns guidance, trajectory, development,
+campaign, recovery/integration tests and GPU execution. Legacy coaching
+trajectory has only a default-preserving `make_coach` hook; legacy video has
+an opt-in per-action subtitle branch and extra saved row fields. Prior runs
+and their archived producers remain immutable. Current targeted tests pass;
+finish coach integration and campaign acceptance before scientific collection.
+
+Fix 7's exact pre-online incumbent and original 580 histories are reused by
+verified receipts; new initialization adds 512 captures. Do not start from
+the withheld Fix 7 G fit. Rebuild the joint initial Fisher with equal unique
+training-history weights, no initial pi decay, and no validation evidence.
+The notebook needs a prominent Inspect Guidance gallery including actual
+collection/student training clips and provisional progress during long units.
+
+V1 sealed software/restoration/geometry, then stopped after ten diagnostic
+captures on an identical-tick float32/double receipt mismatch. V2 fixes that
+metadata comparison while retaining strict distinct-tick causality checks.
+Its `--prior-attempt` points to V1 and carries the entire active charge once;
+`--support-seconds` is cumulative support only. The V1 launch log and artifacts
+stay preserved. GPU check logging uses the `-m` entry point because stdin
+launches cannot spawn PyBullet workers. The two bounded agents are complete
+and closed. Latest tests: 143 initial acceptance, 131 report regressions,
+and seven focused guidance/completed-readback tests after the timing repair.
+
+V2 was cleanly checkpointed before scientific collection to add a pending-job
+gate guard. V3's TimelySession records actual receipts even during quiescence
+but only creates advice for a genuinely new inference job. Its prior-attempt
+points to V2 and inherits the V1+V2 charge once. A default-preserving session
+factory joins the coach factory in the legacy trajectory. No current model
+or data are to be resumed under a mismatched source hash.
+
+V3's first real Qwen episode succeeded (22 captures, task return69.18), but
+recording finalization found mismatched pre/post difficulty fields in the same
+media identity. V4 sets them before early corrective-gallery rendering; a
+regression exercises actual source publication twice and verifies equivalence.
+Use V3 as V4's prior attempt and carry its entire cumulative charge once.
+The preserved V3 recording lives in its unfinished teacher_diagnostic unit;
+do not overwrite its source JSON. No scientific initialization dataset or
+online learning has been run yet. V4 coaching checks are complete: five units
+sealed, about .561 cumulative active hours. The two Qwen diagnostic episodes
+both missed the twenty-second deadline, with meaningful executed turns; the
+first returned about +2.61, the second -17.80. The earlier V3 success remains
+qualified evidence of near-deadline variability, not a successful new cohort.
+Geometry-only checks still show six of six successes at .5 and full advice.
+
+V4 stopped during collection at 328 captures / 21 completed episodes because
+Qwen invented `reverse-forward`. A replay of the saved history confirmed it;
+a format reminder still produced `reverse-straight`. V5's SchemaTeacher keeps
+valid generation unchanged, retries malformed output once with a schema
+reminder, then uses Qwen's own scores over the eight named actions if necessary.
+This never fabricates a stop or executes privileged coach controls. Raw failed
+texts, constrained scores and recovery latency are recorded. A real GPU replay
+and four focused tests validate this path. V4's unfinished data and a rendered
+report snapshot remain preserved; V5 restarts collection with the same named
+seed rather than silently mixing producer versions. V4 is the pinned prior
+attempt, so all previous work still counts toward the eight-hour ceiling.
+
+**Continue the already authorized full Fix 8.** Direct host-CUDA session 44570
+was launched through the module entry point (inspect live session/log rather
+than trusting a stale ID). Log: `coaching-fix8-v5-main.log` in the phase3
+directory. The process is to collect 512 stationary G captures, warm-start
+from I, initialize the equal-weight joint Fisher and run BOTH full streams.
+No user review is required between these stages. Inspect actual logs/progress
+before resuming; never start a duplicate. If paused, the normal module command
+with `--resume --clear-stop --offline` restores model/prior-attempt identities.
+Do not charge node-borrowing downtime. The wall-time-to-support formula used
+in this uninterrupted implementation turn must not include a future user pause.
+
+V5 has now sealed 13/16 units and admitted online learning at about 2.62
+cumulative active hours, below the 2.75-hour preparation cap. Collection:
+517 captures, 420 usable new histories, 36 episodes, 13 successes; teacher
+actions include 87 left, 90 right and 208 forward. The 1,000-history union
+has 843 training / 157 validation histories (515+328 training). Distillation
+selected epoch 118, with new validation KL 3.926 -> .947, original KL .00198,
+left/right agreement .12/.632. Development retained 1/4 successes in each
+environment, versus historical I's 2/4 initial and 1/4 moderate: a recorded
+trade-off, not a proven initialization improvement. Critic fitting preserved
+the actor; equal-weight rank-64 Fisher used all 843 training histories, no
+initial pi, with compressed-diagonal relative error 4.45e-7. Trajectory 0 is
+running; trajectory 1 follows automatically. The live forecast for both full
+paths is 4.45--4.75 hours. Do not stop at launch or restart the collection.
+
+Reporting-only source changed after the software archive: bounded historical
+context, live gallery/provisional fit curves, correct progress labels, explicit
+JSON cue-timing reduction and a complete-run integrity verifier. The numerical
+producer is unchanged. At closeout run `write_guidance_timing`, rebuild the
+notebook with the current report module, then `verify_completed_artifacts`;
+archive/pin the final report producer separately. The completed collection's
+timing sidecar is already present (204 accepted coached decisions, mean delay
+.934 s). Preserve the old snapshot and all failed-version data. Latest focused
+report tests: 29 passing; original V5 software acceptance: 184 passing.
+
+Complete missing selected training videos with the new **CPU-only**
+`numerical_experiment.picar_timely_media --root <Fix-8-root> --resume
+--max-seconds 1200` entry point once scientific trajectory units are sealed.
+The legacy outcome quota is shared across training/evaluation; original source
+JSON and camera frames are intact. This producer adds separate immutable media
+units under `reporting/media_runs`, never edits completed scientific units, and
+does not rerun trials or rewards. The notebook loads their small descriptors
+and labels saved-episode rendering explicitly. Include this cost in the same
+eight-hour ledger; use spare CPU cautiously or the reserved closeout time.
+Media/report focused tests pass (32); original numerical sources stay frozen.
+
+**Latest:** trajectory 0 is sealed at 1,031 observations / 73 training episodes;
+it cost 2.539 active hours. Endpoint initial A: 1/8, return -5.875; moderate A:
+2/8, return 5.059. On the repeated common four, successes remained 1/4 in both
+environments; return changes were only +.251 / +.490. Do not compare eight-case
+endpoint fractions directly against the four-case initialization fractions or
+call these small shifts a clear navigation gain. Trajectory 1 started
+automatically around 5.16 cumulative hours from the same accepted state.
+Watch the eight-hour ceiling / closing reserve: its measured remaining time
+may be near the upper 2.2--2.4-hour forecast. No scientific setting has changed.
+
+Six missing final-training clips (three successes, three failures) from the
+first stream now have sealed derived media. CPU-only sessions 46522 and 92411
+finished successfully; total render time about 40 seconds overlapped the GPU
+run, so do not double-charge it. Re-run the media entry point after stream 1
+seals to cover its selected outcomes as needed. Fresh report regeneration
+loads these links; the long-lived campaign still has an earlier cached report
+module, so externally refresh about every five minutes and after final exit.
+At closeout inspect actual effect sizes/common-layout successes before final
+wording; the generic positive-return branch must not oversell tiny changes.
+
+The tested, **not yet activated** recovery-only finish path can reclaim up to
+15 minutes of closing reserve if the ordinary 7.5-hour guard stops the final
+stream/audit. The absolute ceiling remains eight hours. Most closeout code and
+media work is already done; a 15-minute minimum reserve is sufficient for the
+remaining CPU checks/report. After the original process exits `budget_paused`,
+the host-GPU command is `python -u -m numerical_experiment.picar_timely_finish
+--root <Fix-8-root> --resume --offline`. It verifies the same scope/config and
+126 frozen source hashes, records/archives the operational wrapper, and changes
+only the stop guard to 7.75 hours. Never start it alongside the current worker.
+If it has been activated and the node later reboots, use that wrapper again;
+add `--clear-stop` only on an explicitly resumed user pause. Tests cover
+unchanged resolved identities, completed readback, initial activation refusal
+on user pause/running jobs, strict cap and restart recovery (seven passing).
+
+One future performance lead was identified but **not changed**: inherited
+`CoachingTrajectory.trim` unpacks every retained image/history before checking
+whether its time window needs trimming, and recomputes affected features even
+though the representation is frozen. This may explain some post-capacity
+slowdown. A timestamp-only fast path merits a separately tested equivalence
+optimization later; retaining historical covariates also needs theoretical
+discussion rather than a silent scientific change during this run.
+
 ## Current: Fix 7 Complete; GPU Free (2026-11-28)
 
 **Phase 3 Fix 7 is complete: 32/32 units sealed.** Direct host-GPU session

@@ -19,6 +19,7 @@ from typing import Any
 
 from .actions import Calibration
 from .curriculum import LAYOUT_VERSION, sample_layout
+from .spatial_curriculum import LAYOUT_VERSION as SPATIAL_LAYOUT_VERSION, sample_layout as sample_spatial_layout
 from .drift import drift_alpha, staged_drift_alpha, steering_gain
 from .geometry import contact_terminal_event, in_success_region, target_geometry, terminal_event
 from .protocol import (
@@ -70,7 +71,7 @@ class SimulatorConfig:
             raise ValueError("image/FOV exceeds supported bounds")
         if type(self.total_training_intervals) is not int or self.total_training_intervals <= 0:
             raise ValueError("total_training_intervals must be positive")
-        if self.layout_version not in ("legacy-v1", LAYOUT_VERSION):
+        if self.layout_version not in ("legacy-v1", LAYOUT_VERSION, SPATIAL_LAYOUT_VERSION):
             raise ValueError("unsupported layout_version")
         if (any(not math.isfinite(s) or s <= 0 for s in (self.barrier_sigma_easy, self.barrier_sigma_hard))
                 or self.barrier_sigma_easy < self.barrier_sigma_hard):
@@ -196,7 +197,9 @@ class PyBulletBackend:
         p.setPhysicsEngineParameter(fixedTimeStep=self.config.physics_dt_s, numSolverIterations=80,
                                    deterministicOverlappingPairs=1, numSubSteps=0, physicsClientId=cid)
         p.setGravity(0, 0, -9.81, physicsClientId=cid)
-        if self.config.layout_version == LAYOUT_VERSION:
+        if self.config.layout_version == SPATIAL_LAYOUT_VERSION:
+            self._layout = sample_spatial_layout(seed, self.exposure_intervals, self.config)
+        elif self.config.layout_version == LAYOUT_VERSION:
             self._layout = sample_layout(seed, self.exposure_intervals, self.config)
         else:
             rng = self._np.random.default_rng(seed)

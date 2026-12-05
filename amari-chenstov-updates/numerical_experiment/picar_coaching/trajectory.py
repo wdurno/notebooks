@@ -89,7 +89,7 @@ class CoachingTrajectory(Trajectory):
             raise ValueError("trajectory reward mode differs from recovery state")
         self.s["reward_mode"] = self.reward_mode
         self.collection = collection
-        self.teacher = CenteringTeacher(model.encoder) if collection else None
+        self.teacher = CenteringTeacher(getattr(model.encoder, "teacher_encoder", model.encoder)) if collection else None
         self.coach = None
         self.initial_training_ids = set(initial_training_ids)
         if collection and self.s["stage"] == "evaluate" and not self.s["evaluations"]:
@@ -126,6 +126,26 @@ class CoachingTrajectory(Trajectory):
             "latest_episode": self.s["episodes"][-1] if self.s["episodes"] else None})
         self.check()
 
+    def make_coach(self, evaluation):
+        return CoachingWindows(derive_component_seed(self.seed, f"coach:{self.s['episode_counter']}"),
+            condition="U" if evaluation else self.condition, total=self.total, initialization=self.collection)
+
+    def make_session(self, worker, access, infer, before_submit):
+        return CoachingSession(worker, access, infer=infer, pending_capacity=512,
+                               own_worker=True, before_submit=before_submit)
+
+    def simulator_config(self, environment):
+        return simulator(self.s["n"], self.total, fixed="initial_A" if self.collection else environment)
+
+    def next_history(self, history, post):
+        return append_history(history, post, self.cfg.model.context_length)
+
+    def collection_complete(self):
+        return self.s["n"] >= self.total
+
+    def archive_diagnostics(self):
+        return block_diagnostics(self.learner.archive)
+
     def _advance_coach(self, worker, history, *, acquired=None, terminal=False, transition_id=None):
         diagnostic = worker.diagnostics()
         now = diagnostic["simulator_time_s"]
@@ -146,12 +166,11 @@ class CoachingTrajectory(Trajectory):
         self._episode_started = time.monotonic()
         self._episode_prior = s["current"].get("collection_active_seconds", 0.) if s["current"] else 0.
         evaluation = environment is not None
-        cfg = simulator(s["n"], self.total, fixed="initial_A" if self.collection else environment)
+        cfg = self.simulator_config(environment)
         if s["current"] is not None:
             cfg = SimulatorConfig.from_dict(s["current"]["simulator_config"])
         history = History(self.cfg, cfg, s["history"])
-        self.coach = CoachingWindows(derive_component_seed(self.seed, f"coach:{s['episode_counter']}"),
-            condition="U" if evaluation else self.condition, total=self.total, initialization=self.collection)
+        self.coach = self.make_coach(evaluation)
         if s.get("coach") is not None:
             self.coach.load_state_dict(s["coach"])
         access = ModelAccess()
@@ -189,8 +208,7 @@ class CoachingTrajectory(Trajectory):
                     "feature": feature, "causal": causal, "model_version": version,
                     "instruction_ids": exposed, "generated_at_s": worker.diagnostics()["simulator_time_s"]}
 
-        session = CoachingSession(worker, access, infer=infer, pending_capacity=512, own_worker=True,
-                                  before_submit=before_submit)
+        session = self.make_session(worker, access, infer, before_submit)
         try:
             if s["session"] is not None:
                 session.restore(s["session"])
@@ -237,8 +255,7 @@ class CoachingTrajectory(Trajectory):
                     row["inference_finished_at_s"] = action["generated_at_s"]
                     row["instruction_ids_seen"] = action["instruction_ids"]
                     contexts, statuses = history.context_at(post["time"])
-                    nxt = append_history({**causal, "contexts": [contexts], "status_events": [statuses]},
-                                         post, self.cfg.model.context_length)
+                    nxt = self.next_history({**causal, "contexts": [contexts], "status_events": [statuses]}, post)
                     row.update(history=pack_history(causal, self.store.frames),
                                next_history=pack_history(nxt, self.store.frames), next_feature=None)
                     if self.collection:
@@ -327,8 +344,7 @@ class CoachingTrajectory(Trajectory):
         if not ep["complete"] or ep["rows"][-1]["truncated"]:
             raise RuntimeError("unfinished/infrastructure-truncated episode cannot receive task returns")
         if self.coach is None:
-            self.coach = CoachingWindows(derive_component_seed(self.seed, f"coach:{self.s['episode_counter']}"),
-                condition="U" if ep["evaluation"] else self.condition, total=self.total, initialization=self.collection)
+            self.coach = self.make_coach(ep["evaluation"])
             self.coach.load_state_dict(self.s["coach"])
         for i, row in enumerate(ep["rows"]):
             if ep["scores"][i] is None:
@@ -466,7 +482,7 @@ class CoachingTrajectory(Trajectory):
                     "scored": len(ep["compliance"]), "task_return": ep["task_return"],
                     "adherence_enabled": self.adherence_enabled,
                     "guidance_return": ep["guidance_return"], "difficulty": ep["difficulty"]})
-            self.s["archive_metrics"].append({"n": self.s["n"], **block_diagnostics(self.learner.archive)})
+            self.s["archive_metrics"].append({"n": self.s["n"], **self.archive_diagnostics()})
         self.s.update(current=None, session=None, history=None, coach=None)
         self.s["episode_counter"] += 1
         self.coach = None
@@ -520,7 +536,7 @@ class CoachingTrajectory(Trajectory):
             elif stage == "collect":
                 next_checkpoint = next((n for n in (256, 512, 768, self.total)
                     if self.s["n"] >= n and not any(p["n"] == n for p in self.s["evaluations"])), None)
-                if self.s["current"] is None and self.s["n"] >= self.total and self.collection:
+                if self.s["current"] is None and self.collection and self.collection_complete():
                     self.s["stage"] = "done"
                 elif self.s["current"] is None and next_checkpoint is not None and not self.collection:
                     self.s.update(stage="evaluate", target=next_checkpoint)

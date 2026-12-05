@@ -8518,9 +8518,11 @@ and physical robot motion remain deferred.
 
 <a id="plan19-phase3-fix8"></a>
 
-## Phase 3 Fix 8: Timely Geometric Coaching And Learning (Draft, 2026-11-29)
+## Phase 3 Fix 8: Timely Geometric Coaching And Learning (Authorized, 2026-11-29)
 
-**Status:** drafted for review; no execution is started by this amendment.
+**Status:** execution authorized on 2026-11-29; implementation and acceptance
+checks are underway. The immutable results and execution record are appended
+below as work progresses.
 Astra authors the design; Sol implements, improves the coach using development
 evidence, and executes the complete sub-phase under an **eight-hour incremental
 active wall-clock ceiling**. Protect **4.75 hours for two complete G learning
@@ -8994,3 +8996,1905 @@ model swaps or routine approval gates, including in a detached session if
 needed. Finish with a concise conclusion separating quality of teaching,
 distillation, guided student behavior and unassisted learning, and identify
 which remaining limitation the recordings actually support.
+
+### 11. Implementation Record (2026-11-29)
+
+The implementation is `numerical_experiment.picar_timely_coaching`. It adds
+per-decision gates and command-owned cue metadata while retaining the existing
+FD+TD loss and update implementation. A default-preserving factory hook in the
+legacy trajectory supplies the new coach; the media renderer has an explicit
+per-action branch identifying the executed action's advice. Prior artifact
+producers remain archived with their immutable runs.
+
+The new geometry uses categorical maneuvers that frozen Qwen can actually
+request, rather than assuming a text cue produces a fractional steering mixture.
+It predicts the full command delay, tests a straight intercept, and searches
+short feasible maneuver sequences when a correction is needed. Initial CPU
+geometry tests and action-gate recovery tests pass. These are development
+diagnostics, not new demonstrations or a learning outcome.
+
+From the checkout root, the concrete operational interface is:
+
+```bash
+~/.venv/bin/python -m numerical_experiment.picar_timely_coaching status
+~/.venv/bin/python -m numerical_experiment.picar_timely_coaching report
+~/.venv/bin/python -m numerical_experiment.picar_timely_coaching stop
+~/.venv/bin/python -u -m numerical_experiment.picar_timely_coaching --resume --clear-stop --offline
+```
+
+Fresh runs download the pinned model by default; `--model-path <model-directory>`
+is an optional explicit local reuse override. Resume restores a supplied model
+override from its ignored resolved configuration. `--stage software|coach|initialization|all`
+supports bounded execution; no model swap or user review is needed between
+these stages. `--support-seconds` records cumulative active support work across
+invocations, taking only the increase to avoid double charging a resumed call.
+The canonical root is `cache/numerical_experiment/picar/phase3/coaching-fix8-v5`.
+Check its progress and live processes before resuming; never start a duplicate.
+
+Version 1 passed incumbent parity and sealed its geometry diagnostic. On six
+preselected cases, legacy four-second/.5 guidance had one success and four
+collisions; timely guidance reached six successes with no collisions at both
+full and .5 availability. These are development controller checks, not Qwen
+or student learning results. A first Qwen collection check stopped after ten
+diagnostic captures when float32 history time rounded below the same cue's
+double-precision publication tick. Version 2 corrects only identical-float32-tick
+receipt matching; a distinct future simulator tick remains an error. Tests
+cover both cases and verify rejection cannot insert an invalid action receipt.
+All V1 artifacts remain preserved, and V2 carries its complete active charge
+through `--prior-attempt` rather than starting a fresh eight-hour allowance.
+
+Before scientific collection, V2 was checkpointed to address a second recovery
+edge case: the legacy pre-inference callback could draw a new gate while an
+earlier inference job was still pending. V3 records every accepted action
+receipt but draws advice only when a new inference job can be submitted,
+including during snapshot quiescence. Four focused tests cover pending jobs,
+quiescence and the ordinary new-decision path. V3 carries V2's cumulative
+ledger (already including V1); no charge or failed diagnostic is discarded.
+
+V3's first live Qwen trial reached the ball after multiple steering corrections
+(22 captured intervals, task return about 69.18). Finalization then correctly
+rejected two different source descriptions for the same recording: early
+corrective selection preceded the legacy finalizer's difficulty metadata.
+V4 sets those final fields before either media publication. A regression test
+exercises both publications against the actual immutable source writer.
+The V3 successful diagnostic and all its original media remain preserved;
+it is development evidence, not an initialized-student or online result.
+V4 inherits the cumulative V3 ledger and retains the same protected learning
+allocation. No reward or learner mathematics changed in these repairs.
+
+V4 stopped at 328 stationary-collection captures when Qwen produced the invalid
+action `reverse-forward`. A diagnostic replay reproduced it; a schema reminder
+then produced `reverse-straight`, also invalid. V5 keeps ordinary valid teacher
+generation unchanged, adds one recorded format retry, and finally restricts
+Qwen's own scored choice to the existing eight-action alphabet if both generated
+answers are invalid. This is output-interface recovery, not privileged geometric
+action substitution, a fabricated stop, or a new learner/reward. Its raw texts,
+scores and elapsed time remain in teacher diagnostics. Four focused tests and
+an actual GPU replay exercise these paths, including propagation of genuine
+model/input failures rather than mislabeling them as format errors.
+
+The incomplete V4 collection and its `report-snapshot.ipynb` are preserved.
+V5 restarts the named collection seed with its newly frozen producer instead
+of silently treating the partial V4 data as identically generated. It inherits
+V4's full ledger and all preceding charges; roughly one active hour had been
+spent at this point, within the 2.75-hour preparation allowance. Both protected
+online trajectories remain authorized and unchanged.
+
+Reporting-only additions show the actual collection target (512, not 1,024),
+retain a small explicitly historical endpoint reference with pinned source
+hashes, and provide explicit saved-JSON cue-timing reduction. This postprocessing
+does not train, rescore rewards, or mutate completed scientific units; the
+notebook reads the resulting small summaries rather than scanning event logs.
+
+An inherited media-quota issue shares success/failure counts between training
+and evaluation, leaving some requested training groups without MP4s despite
+retaining their original frames and event journals. The bounded CPU entry point
+`numerical_experiment.picar_timely_media` completes the same first-three
+provenance/difficulty/outcome selections in separately sealed derived-media
+units under `reporting/media_runs`. It performs no policy inference, reward
+rescoring, learning or new trials, and never writes into the scientific units.
+The report overlays these explicitly labeled derived links; its integrity audit
+checks their completion receipts and hashes too. This changes presentation
+coverage only, not the frozen numerical producer or experimental scope.
+
+The first full stream measured **2.539 active hours**, above the earlier
+2.22--2.31-hour reference. Because the reporting, testing and media machinery
+has already been prepared during GPU execution, Sol may reclaim **at most
+15 minutes of the initial 30-minute closing reserve** if the ordinary 7.5-hour
+stop interrupts the approved second stream or final audit. The absolute
+eight-hour ceiling is unchanged; at least 15 minutes remain for closeout.
+There are no extra trajectories, changed horizons, retuned parameters or
+post-inspection selection decisions.
+
+The recovery-only entry point is `numerical_experiment.picar_timely_finish`.
+It first verifies the unchanged G-only scope and all frozen numerical hashes,
+then resumes the same run identity with only the operational stopping guard
+changed to 7.75 active hours. It cannot activate on a running campaign, a new
+experiment, an ordinary user pause, or an exhausted budget. Once activated,
+its recorded protocol supports reboot recovery under the original run lock;
+an explicit `--clear-stop` is required to resume a user pause. Its archived
+producer and small protocol record are presented in the notebook if used.
+
+### 12. Resumption And Budget Checkpoint (2026-11-30)
+
+Following an unannounced node reboot, V5 resumed from its verified second-stream
+checkpoint without charging the borrowing interval. All 126 frozen numerical
+sources matched; the focused acceptance suite passed 199 tests. No learner,
+reward, curriculum or initialization setting changed during recovery.
+
+Both learning streams finished: 1,031 and 1,032 acquired intervals, including
+natural episode completion. The ordinary 7.5-hour guard stopped during the
+second endpoint panel. The documented closing-reserve wrapper then continued
+the same identity and saved 15 of that stream's 16 final test episodes before
+its 7.75-hour guard checkpointed the simulator transaction (ledger 7.76066 h).
+Only the last moderate-A test episode and final campaign sealing remain;
+no additional training or new seed is required. The GPU worker has exited.
+
+This is **not a completed two-stream result**. The notebook labels the second
+endpoint provisional and does not pool it with sealed results. Initial-A
+endpoint success is 1/8 in each stream; on the common four layouts the second
+stream's intermediate 2/4 success fraction returned to 1/4 at the endpoint.
+Common-four moderate-A success stayed 1/4 in both streams. These observations
+do not demonstrate a persistent unassisted-navigation improvement.
+
+A separately sealed partial audit verifies 20 completed payloads, both pending
+recovery checkpoints, the 126 numerical source hashes and archived producers,
+and unchanged theory and historical notebook cells. The current report source
+is archived with that audit; 41 reporting/media/finish tests passed, including
+the added explicit incomplete-endpoint regression. A request to reallocate up
+to five more closing-reserve minutes, still inside the eight-hour absolute cap,
+is pending rather than silently assumed. Earlier artifacts and operational
+protocols remain intact.
+
+**Subsequent decision (2026-11-30):** after initially allowing a few more
+minutes, the user's later explicit reply selected keeping the current reserve
+and leaving the endpoint resumable. That latest instruction takes precedence.
+No further worker was started and no numerical or resume code was changed;
+the single remaining test episode and campaign sealing are deliberately
+unfinished, with all checkpoints and existing results preserved.
+
+### 13. Authorized Final-Case Completion (2026-11-30)
+
+The user clarified that the keep-reserve answer was a VS Code client
+eccentricity and explicitly authorized finishing the remaining case, allowing
+a few more minutes (up to fifteen if needed). The new operational entry point
+`numerical_experiment.picar_timely_final_case` admits only the saved 15/16-case
+endpoint or continuation of that same finish operation. It preserves the
+original closing-reserve producer/protocol and all numerical run identities.
+It archives its own producer and authorization record separately, moving only
+the stopping guard from 7.75 to 7.9 hours, within the unchanged eight-hour cap.
+No learning, fresh trajectories, new calibration or experimental setting changes
+are permitted. The remaining six minutes are reserved for the already prepared
+artifact verification, reporting and documentation. Seven focused tests cover
+the scope restriction, ceiling, source preservation, restart and readback paths.
+
+### 14. Completion Record (2026-11-30)
+
+**Fix 8 is complete:** 16/16 scientific units, both full learning streams and
+all planned held-out endpoint episodes are sealed. The final-case continuation
+performed no additional learning. The campaign ledger ended at 7.86561 active
+hours; the complete post-campaign audit was recorded about 102 seconds later.
+The eight-hour ceiling was unchanged, and user waiting/borrowing time is not
+charged. The GPU is released.
+
+| Stream | Acquired intervals | Training episodes | Initial-A endpoint | Moderate-A endpoint |
+| --- | ---: | ---: | ---: | ---: |
+| G1 | 1,031 | 73 | 1/8 | 2/8 |
+| G2 | 1,032 | 77 | 1/8 | 2/8 |
+
+On the repeated common four layouts, success remained 1/4 in both environments
+for both streams. G2 temporarily reached 2/4 initial-A successes, but returned
+to 1/4 at the final checkpoint. Moderate-A common-four mean-return changes were
++0.48975 and -0.08100. **This repair did not demonstrate a consistent lasting
+unassisted-navigation improvement.** It does not establish a causal coaching
+effect or sample savings: the two streams share one initialization and there
+is no matched fresh U control.
+
+The notebook now contains both sealed streams, a concise endpoint conclusion,
+all cue-timing summaries and the selected video gallery with no missing selected
+clips. One missing video was rendered from saved pixels/events only, with no
+new trials or reward rescoring. Original failed attempts, partial audits,
+numerical producers and earlier notebook sections remain intact.
+
+The complete verification and final reporting producer are sealed under
+`reporting/closeout/51e953a874ac508f` in the V5 root. Verification covers 24
+sealed payloads, 361 media/source artifacts, all 126 unchanged numerical source
+hashes and archived copies, both operational allocation producers, all 72
+historical notebook cells and the unchanged theory notebook. Completed readback
+leaves the sealed receipt files unchanged. The full targeted regression suite
+passed 209 tests in 28.07 seconds; `git diff --check` passed.
+
+## Phase 3 Fix 9: Diverse Initialization And Spatial Student Features (Authorized, 2026-12-01)
+
+**Status: execution authorized by the user on 2026-12-01.** Astra authored the
+design; Sol implements and executes. The provisional forecast is
+**10--14 additional active hours**, with a **14-hour ceiling** and an early
+measured revision. Preserve Fix 8's completed artifacts and notebook section. This remains
+an A-only readiness and learning experiment, not Phase 4, a new FD comparison,
+physical robot operation, or permission to modify `mathematical_overview.ipynb`.
+
+### 1. Motivation And Question
+
+The goal remains sample-efficient continual learning under limited compute.
+Fix 8 improved the timeliness and apparent quality of coaching, and its videos
+showed corrective steering. However, the two learning streams did not establish
+a consistent lasting gain in unassisted navigation. Before purchasing many more
+replicas to resolve small effects, improve what the student can learn and the
+opportunities it receives to learn it.
+
+Three observations motivate this repair:
+
+- **Initialization favored straight driving.** Fix 8 retained 515 original
+  training histories whose teacher chose straight, alongside 328 new training
+  histories. About 81% of the combined training targets favored straight.
+  At the selected epoch, new-data validation agreement was about 12% for left
+  and 63% for right. Later fitting changed these asymmetries substantially;
+  insufficient capacity is plausible, but not the only explanation.
+- **The endpoint did not require navigation.** The previous moderate-A endpoint
+  narrowed barrier spread to .5 m without requiring obstruction. Straight-shot
+  wins therefore remained possible even at its highest difficulty. A success
+  there was not necessarily evidence of obstacle avoidance.
+- **Representation and fitting may limit imitation.** The present student uses
+  one contextual Qwen vector per frame, four frame histories and a 64-unit LSTM.
+  Earlier physical-robot work used a 128-unit LSTM and multiple visual tokens,
+  and the user found higher resolution useful. Those differences motivate a
+  bounded comparison; they do not establish which change caused prior success.
+
+**Question:** with broadly varied target positions from initialization onward,
+more spatially informative frozen features, and adequately fitted students,
+can the selected FD+TD agent learn navigation as barrier obstruction gradually
+becomes unavoidable and guidance disappears?
+
+This deliberately changes the task and representation together to repair the
+learning setup. It is not a factorial attribution study. Fix 8 is historical
+context, not a matched control or a floor that the harder task must exceed.
+
+### 2. Scope And Comparisons
+
+| Role | Treatment and purpose |
+| --- | --- |
+| S64 development reference | 64-unit LSTM with the new spatial features and new initialization data |
+| S128 development candidate | 128-unit LSTM with the same features, demonstrations, splits and fitting protocol |
+| Selected G1 / G2 | Two fresh online streams from one selected initialization, using timely coaching and FD+TD |
+| Frozen selected initialization | Unassisted pre-learning reference on the same held-out layouts as the trained agents |
+
+Only the selected student receives two complete online learning runs. Do not
+launch online runs for both sizes or add a low-resolution learning condition.
+Keep context length four in this phase; longer context is a subsequent option.
+Keep category A's textures, steering calibration, action mapping, physical
+clock and 20-second episode deadline fixed. Category B remains deferred.
+
+Retain the calibrated Fix 8 FD+TD/AWAC recipe, rank-64-plus-diagonal EWC,
+rank-one STM, replay capacity 256, replay batch 64 plus current data, four
+rounds and three inner steps. Preserve its learning rate, ridge, adaptation
+weight, target rate, likelihood variances, exploration and FD settings by a
+resolved receipt. This is not another hyperparameter survey. Preserve the
+frozen-reference likelihood of Fix 5, including its derivative conventions.
+
+Retain the six-example frozen Qwen width evaluator and signed-square reward:
+
+$$
+r_t=\Delta t_t(.01q_t^2-.04)+b_t|b_t|,\qquad \widetilde r_t=r_t/10.
+$$
+
+Keep the evaluator's established preprocessing and score units, using an
+explicit fixed resize from the new camera frames where necessary. Higher
+teacher/student resolution must not silently introduce a different reward
+prompt or scale. No adherence reward, geometric reward, planner action labels,
+LFU, adaptive $\pi$ or transformer fine tuning is added.
+
+### 3. Diverse Starts And A Genuinely Blocking Endpoint: 9A
+
+Introduce a new layout version. The ball varies **between episodes**, not by
+moving during an episode. All initialization episodes use the same revised
+initial distribution: broad left/right target bearings and broadly distributed
+barrier positions. Easy starts remain plentiful, but a clear path to an
+off-center target can itself require steering.
+
+Sample target bearing relative to the initial chassis heading. Start with a
+symmetric candidate range of roughly $[-25^\circ,25^\circ]$, subject to the
+arena, full target visibility and feasible routes. Retain start-position/yaw
+jitter where feasible. Sol may adjust these geometric bounds using the
+development audit, before collection. Do not implement this as arbitrary
+world-coordinate jitter and assume that it creates diverse visual bearings.
+Report the accepted distribution, including the fractions within 5 degrees
+of center and on either side; rejection can materially change a proposal.
+Also report the initial fraction of unobstructed approaches. Wide proposals
+must actually leave a substantial easy subset, not merely look varied on paper.
+
+Choose the accepted start/target distribution once and keep it unchanged
+throughout initialization and online learning. It must support the full
+barrier curriculum. A failed barrier draw must not silently resample the target
+in a difficulty-dependent way. Admit geometry using method-independent rules,
+not Qwen/student success or reward. Record rejected proposals and reasons.
+
+At final A, place the barrier relative to the **start--target approach corridor**,
+not merely near the arena center. Every accepted final layout must obstruct
+a straight approach to target contact, including the vehicle footprint, with
+positive physical overlap margin. Checking only a center ray, or only the
+existing clearance-expanded collision test, is insufficient: a straight
+approach that touches the edge of the ball must not evade the intended test.
+Retain nonzero barrier variation and at least one feasible route around it.
+
+An economical smooth sampler is a shared-quantile transport. For an admitted
+start/target configuration $z$, construct a broad feasible barrier interval
+$I_z$ and a positive-width blocking subinterval $J_z\subset I_z$. Let
+$Q_{0,z}$ be a broad, bounded initial lateral quantile function and $Q_{1,z}$
+one supported inside $J_z$, with a safety margin. For $U\sim U(0,1)$ use
+
+$$
+y_{\rm barrier}(d,z,U)=(1-d)Q_{0,z}(U)+dQ_{1,z}(U),\qquad 0\leq d\leq1.
+$$
+
+Use a connected feasible interval so interpolation does not cross an invalid
+gap. Verify feasibility over intermediate difficulties as well as endpoints.
+If a configuration has no suitable interval, reject it under the fixed
+initial geometry rule. At $d=1$, variability remains but straight-line
+obstruction is guaranteed by construction. Do not add a last-step rejection
+rule or collapse the endpoint distribution to a point. A different sampler is
+permitted if it preserves these properties and is recorded before collection.
+
+Keep Fix 8's observation-clock schedules. With $x=n/1024$ and its clamped
+quintic smoothstep $H$,
+
+$$
+d(n)=H((x-.125)/.75),\qquad
+p_G(n)=\tfrac12[1-H((x-.125)/.625)].
+$$
+
+```text
+Stationary initialization         Online acquisitions n
+wide target + wide barrier        0       128             768    896     1024
+guidance probability .50          |--------|---------------|------|--------|
+Target bearings                  broad and unchanged throughout-----------
+Barrier distribution             broad    smoothly contracts    blocking--
+Guidance availability            .50      smoothly fades  0---------------
+Learner                          same agent continues through all stages
+```
+
+Set layout geometry at episode reset using the current acquisition clock;
+never teleport a barrier or ball during an episode. Record actual reset
+difficulty and natural endpoint overshoot. The smoothly varying reset law
+supports the intended gradual-change experiment; it does not by itself prove
+LAN assumptions or make successive episodes independent observations.
+
+Audit thousands of cheap seeded layouts across difficulty, then a small
+predeclared physics-simulated rollout panel. Check target visibility, true straight-path
+obstruction, wall clearance, turning radius, and routes executable with the
+actual action map and deadline. Include a geometric controller as a feasibility
+diagnostic only and recheck the timely text coach on the widened layouts.
+Show left/right/off-center and blocked examples, not only easy successes.
+Record Qwen's actual actions: environment diversity creates opportunities for
+turning but does not guarantee useful demonstrations. Sol may make bounded
+geometry/coach/prompt corrections here, without filtering later learning or
+evaluation seeds according to success.
+
+Use distinct identities and visible labels **Initial A**, **Mid A** and
+**Final A** for this layout version. Final A is not the old `moderate_A` and
+is not category B. Initial and final refer to task difficulty, independently
+of the model's pre-learning or post-learning checkpoint.
+
+### 4. Richer Frozen Features And Early Resource Report: 9B
+
+Increasing visual information is part of this phase, not a fallback reserved
+for failure. Start with a **320 by 240** camera image; profile **224 by 168**
+and **448 by 336** on a small common panel as lower/higher resource options.
+Compare to the existing 160 by 120 path for timing only. Record actual processor
+resize, pixel count, vision-token count and effective resolution: nominal
+camera dimensions alone do not establish what the VLM processes.
+
+Keep one shared frozen quantized Qwen backbone. Reuse its forward pass to
+expose a small ordered spatial feature grid as well as the final contextual
+vector. The default design is six visual summaries, arranged as two rows by
+three columns, plus the existing language-conditioned summary. Pool only
+within declared image-grid cells using the processor's actual patch/merge
+metadata; do not pool text tokens as if they were image patches. A small shared
+projection, initially 64 dimensions per summary, bounds the recurrent input.
+Concatenate the ordered summaries, executed controls and elapsed time before
+the student's input projection. Preserve left/right ordering explicitly.
+
+Visual tokens need not individually encode instructions. The retained causal
+contextual summary carries task text, active guidance and completed action
+history. Verify that changing valid guidance changes the conditioning path,
+with no future information or expired instruction presented as an active command.
+Expired guidance may remain explicitly inactive history, as in Fix 8. This is
+a modest spatial extension, not a new large perception network.
+
+Fit the small feature-fusion/projector, LSTM and actor offline; freeze them
+online except for the existing actor/twin-critic heads. Keep STM neutral during
+distillation and rank one in the online heads. With unchanged head width 12,
+the existing head formulas give 2,209 LTM / 263 STM parameters for a 64-wide
+recurrent output and 4,193 / 455 for a 128-wide output. Verify the actual
+inventory rather than copying the old counts into new reports. Larger hidden
+size changes online head/Fisher dimensions as well as offline capacity.
+
+Memoize frozen Qwen features with identities covering images, preprocessing,
+model/adapter revision, causal language/action history and feature schema.
+Recompute recurrent features after fitting their parameters. Old semantic or
+recurrent caches are not compatible merely because a tensor shape matches.
+Do not enlarge context or unfreeze transformer layers to rescue this comparison.
+
+**Publish the resource panel before full collection or long fitting.** Report
+model loading separately, then warm median and p95 camera-to-command latency,
+feature extraction, offline fitting throughput, cached online update time,
+actual batch size, peak VRAM and feature-cache size. Measure deadline misses
+and held/fallback actions, not just GPU inference milliseconds. Profile a real
+FD+TD update and rank-64 archive operation at both head sizes. Publish the
+revised full-run forecast near the notebook's progress panel.
+
+Choose the richest bounded profile supported by end-to-end timing and memory,
+not the maximum nominal resolution. Retain a VRAM reserve and calibrate the
+coach's latency model to measured observation-to-execution delay. Keep physical
+time running during inference and fitting. Sol may choose the lower profiled
+resolution while preserving the spatial extension if necessary; report the
+trade-off explicitly. Frozen-backbone fitting avoids transformer backpropagation,
+but it does not make richer visual inference free.
+
+### 5. Stationary Collection And Matched Student Fitting: 9C
+
+Collect a target of **1,024 usable teacher-target histories** from the revised
+initial distribution, finishing natural episodes and recording overshoot,
+raw captures, failed targets and actual transitions separately. Qwen remains
+frozen and chooses every demonstration action, with .5 per-action guidance
+availability. Keep failures and unguided decisions. Do not collect only until
+a success quota or directional quota is met.
+
+Use a named episode-level 80/20 train/validation split. All histories from one
+episode, including overlapping histories, stay on one side. This stationary
+initialization is conditionally modeled as before; its correlated transitions
+are not 1,024 independent episodes. Count unique observations separately from
+fitting exposures and report the number of episodes.
+
+The old narrow-layout 580 histories do **not** belong to this new initial law.
+Do not silently combine them with the new dataset or admit their old archive.
+Keep the old incumbent as an immutable historical reference. Reuse frozen
+backbone components by verified identity, but initialize the changed small
+students with named seeds rather than claiming an exact warm start across
+incompatible recurrent/feature dimensions. Both sizes see exactly the same
+new data, soft teacher targets, minibatch order and validation episodes.
+
+Fit the equal-history forward KL from teacher to student, without silently
+oversampling turns or changing sample weights. Use cached features and batched
+recurrent execution. Start from Adam at .0001, batch 64, up to 240 passes, with
+a validation-plateau learning-rate reduction and saved best states. Declare
+the exact patience, stopping and gradient-clipping rules before the matched
+fits; record clipping frequency if clipping is used. Inspect optimization
+stability instead of assuming the last epoch or a larger LSTM solves it.
+Both sizes receive the same fitting recipe and pass limit; report any binding
+time limit and actual convergence evidence.
+
+Track training/validation KL, teacher-action counts, left/right/straight
+agreement and errors in the **probability-weighted physical controls**. Opposing
+turn probabilities can cancel even when the most probable category is a turn.
+Show mean steering error by teacher direction, alongside aggregate KL. The
+teacher is a demonstration target, not ground-truth optimal navigation.
+Separate guided and unguided validation summaries, with their denominators;
+successfully imitating a prompted response does not establish unprompted skill.
+
+For each size retain at most two development candidates: lowest validation KL
+and lowest direction-balanced steering RMSE, where the latter averages MSE
+equally across represented left/right/straight validation groups before taking
+the square root. This changes checkpoint selection, not the training likelihood.
+Deduplicate coincident checkpoints and show group denominators. Evaluate these
+on one fixed eight-layout development panel spanning clear off-center starts
+and blocked routes, with no exploration or guidance. Use mean task return for
+selection, with collision/success and steering diagnostics to explain it; ties
+within numerical tolerance favor the smaller student and then lower KL.
+Do not call eight-layout selection a statistically proven capacity advantage.
+
+Sol may make one targeted fitting or teacher-interpretation repair if diagnostics
+show an actionable failure, within the preparation allowance. Version it and
+apply shared numerical repairs to both sizes for a fair comparison. If neither
+size clearly improves alignment, retain that finding, choose the best valid
+candidate and proceed to bounded learning. Imperfect coaching, low success or
+wide uncertainty are not automatic vetoes. Integrity defects remain blockers.
+
+### 6. New Critic/Fisher Initialization And Two Learning Streams: 9D
+
+Freeze the selected representation and copy its actor into the head-only AWAC
+interface with prediction-parity checks. Fit new twin critics without changing
+the accepted actor. Recompute the rank-64-plus-diagonal joint-likelihood Fisher
+at this accepted anchor using all unique **training** histories equally; no
+validation data, initial $\pi$ decay, stale Fisher import or duplicate archive
+insertion. Record loss convergence, Fisher mass by module, leading eigenvalues,
+residual diagonal, unique-data counts and numerical health. Approximate rank
+compression remains the declared representation, not a second Fisher estimand.
+
+Only after sealing this initialization start two fresh G streams, each through
+1,024 newly acquired online intervals and natural episode completion. Reserve
+time for both complete trajectories, including the unassisted tail, scored
+assessment and media. They share one initialization; they are not two independent
+initialization experiments. Use separately named seeds for layout, guidance,
+exploration, replay and numerical integration. Do not replace a weak seed.
+
+Preserve per-action guidance semantics and its .5-to-zero taper. The student
+controls all online actions. Replay, sleep/drain updates, FD and retirement-only
+EWC follow the inherited numerical contract; repeated updates do not increment
+the acquisition count. Record actual accepted-update regularization, replay
+ages and visit counts, and executed yaw rather than just requested turn labels.
+
+Keep held-out **Initial A** and **Final A** panels fixed across checkpoints and
+streams, with no guidance, exploration or learning. Evaluate eight fresh layouts
+per difficulty before learning and at the endpoint. Use a fixed common four
+at intermediate nominal acquisitions 256, 512 and 768. Reuse identical
+initialization evaluations by receipt, not as independent evidence. The full
+eight endpoint contrasts must have the corresponding pre-learning evaluations.
+
+Plot longitudinal curves on the common four only, and label the eight-layout
+endpoint table separately; do not change the plotted denominator at the final
+point. Store actual checkpoint acquisitions, per-episode task rewards, action
+histories and held-out loss components. Distillation KL compares to the fixed
+teacher; own-target TD/NLL measures fit to a changing conditional target. Neither
+is automatically a common task-performance scale across model checkpoints.
+
+Task return and success on the same fixed task distributions remain the
+capability evidence. Report paired pre/post return differences, standard errors
+and descriptive 95% intervals conditional on these fitted agents and layouts,
+with each stream visible. Preserve repeated-layout and shared-initialization
+dependence; do not pool them as independent training replicas. Statistical
+significance is not promised. This phase cannot establish an FD sample-savings
+ratio against replay or turn its historical comparison into an $S$ statistic.
+
+### 7. Concise Notebook And Inspectable Teaching
+
+Append **Phase 3 Fix 9: Diverse Starts And Spatial Features** chronologically
+to `plan19_results.ipynb`, preserving all earlier results. Open with the
+motivation, a small rendered curriculum diagram and three top-down examples
+at initial/mid/final difficulty. Explicitly state that final A now requires
+navigation, unlike Fix 8's endpoint.
+
+Keep the visible story to these compact outputs:
+
+- Progress and early resources: stage, completed work, acquisitions/trajectories,
+  active hours, remaining forecast, VRAM, latency and fitting/update times.
+- Geometry and demonstrations: target-bearing and barrier/blockage distributions,
+  teacher action proportions, valid-history and episode counts, collection split.
+- Student fitting: two-size validation curves and directional/control errors,
+  selected initialization, short development capability and compute table.
+- Online learning: G1/G2 unassisted initial/final-A return and success against
+  unique acquisitions, with coaching cutoff marked; training loss/reward in a
+  clearly separate panel, showing its guidance/exploration/drift context.
+- Conclusion: initial-to-final paired effects, resource cost and whether the
+  evidence points to teaching, imitation or downstream learning as the bottleneck.
+
+Use full sentences for metric definitions and small tables for summaries.
+Do not expose JSON inventories, long float vectors or every episode path in
+the main narrative. Plot spectra; put detailed diagnostics in collapsed output.
+The notebook remains artifact-only, refreshed after sealed units and roughly
+every ten minutes, with incomplete units visibly labeled.
+
+Retain Fix 8's synchronized camera/top-down captions and rendered collapsible
+gallery: **teacher collection / student training / unassisted assessment ->
+student or stream -> initial / medium / final difficulty -> success / failure**.
+Target up to three available clips per outcome/group in stable episode order,
+plus a few preselected clips independent of outcome. Highlight early delivered
+left/right and barrier corrections, not only straight-drive successes. Show
+actual guidance text, gate/probability, active command, execution delay and
+requested/executed controls. Final training has no new guidance by design.
+Do not manufacture missing outcome groups or generate extra episodes for videos.
+Keep training recordings near the learning plots for inspection during execution.
+
+### 8. Recovery, Tests, Budget And Sol's Authority
+
+Use a separately versioned entry point/root, provisionally
+`cache/numerical_experiment/picar/phase3/spatial-student-fix9-v1`. Document actual
+commands after implementation; this draft does not introduce an executable CLI.
+Provide `--resume`, status/report and graceful-stop operations. Reuse bounded
+artifact readers, timing ledgers and receipt checks instead of replaying the
+entire historical archive at every restart.
+
+Checkpoint layout draws/rejections, guidance RNG and command ownership,
+curriculum/acquisition clocks, pending rewards/actions, simulator state,
+collection splits, feature identities, fitting optimizer/epoch/minibatch and
+learning-rate state, partial Fisher sums, replay/retired IDs and evaluation
+cursors. Unexpected interruption must not redraw a gate, change a split,
+double-count an acquisition or retire an observation twice. Completed units
+are immutable; changes to geometry, features or fitting produce new identities
+and explicitly invalidated descendants, not in-place scientific repairs.
+
+Add focused tests for continuous sampler endpoints and intermediate support,
+true physical blockage including off-center target contact, wall/visibility
+screening, deterministic mirrors/seeds, fixed initial target law, image-token
+grid ordering, causal language conditioning, cache invalidation, both hidden
+sizes, neutral STM, actor-preserving handoff, equal-weight initial Fisher,
+paired evaluation denominators and kill/resume consistency. Retain inherited
+likelihood, FD, archive, guidance and media tests. A tiny CPU/simulator smoke
+and measured device profile are included when execution is authorized.
+
+| Stage | Proposed maximum allocation | What it includes |
+| --- | ---: | --- |
+| 9A--9B: implementation, geometry/coach audit, feature/resource pilot | 1.50 h | Software, tests and bounded development checks |
+| 9C: stationary collection and frozen-feature preparation | 1.75 h | New demonstrations, reward scoring and caches |
+| 9C: matched fitting and small development selection | 2.00 h | Both sizes, bounded repair, scored selection panel |
+| 9D: accepted critic/Fisher initialization | .75 h | Actor parity, equal-weight archive and handoff |
+| 9D: two complete online streams and held-out assessments | 7.00 h | Learning, scoring and scheduled recordings |
+| Reporting, verification and clean closeout | 1.00 h | Reserved |
+| **Authorized ceiling** | **14.00 h** | **Authorized 2026-12-01** |
+
+This estimate uses Fix 8's roughly 2.5 hours per learning stream, 31-minute
+accepted distillation and separately measured feature preparation as anchors.
+Richer inference, a fresh dataset and two fitting candidates add uncertainty;
+do not promise that doubling recurrent width has negligible total cost. The
+first resource report must replace assumptions with measured stage forecasts.
+Startup/download time is separate in the report but charged if incurred; this
+node is expected to reuse its verified model download through an explicit path.
+Fresh clones retain the repository's pinned-download defaults.
+
+Charge implementation/support, unsuccessful attempts, scoring and reporting
+once in the active ledger; user pauses and node borrowing are excluded.
+Preparation may exchange time within its six-hour total. Protect seven hours
+for learning/assessment and one for closing work; unused preparation may help
+finish learning, not fund extra conditions. Do not silently shorten trajectories,
+remove the unassisted tail, reduce mandatory evaluation or exceed the accepted
+ceiling. Forecast an overrun early and leave an exact resumable remainder if
+the agreed scope cannot fit. Keep the existing 500 GB strict artifact ceiling,
+a checked free-space reserve, and a provisional 40 GB incremental target;
+deduplicate pixels/features and retain bounded selected checkpoints.
+
+Sol may repair numerical/engineering defects, improve the geometric coach,
+select among the profiled resolutions, and make the bounded development fitting
+repair without waiting for routine review. Record material changes concisely
+in the notebook and provenance before affected collection/assessment. Once
+fresh online assessment starts, freeze task, feature, initialization and learner
+settings. Do not tune against fresh results or add conditions to chase a win.
+The purpose is to give the corrected setup a fair learning opportunity, not
+to stall on every imperfect diagnostic or to claim efficacy from a pleasing
+demonstration. Finish with the best supported interpretation, including any
+remaining limitation that prevents a sample-efficiency conclusion.
+
+### 9. Execution Opening (2026-12-01)
+
+The user authorized implementation and execution of Fix 9 and separately
+approved two parallel Sol workers for geometry/tests and reporting. The parent
+owns spatial features, matched numerical fitting, initialization, campaign
+integration and GPU work. CUDA works in the host process; the project's venv
+is used. Opening primary-disk free space is approximately 474 GB.
+
+The versioned package is `numerical_experiment.picar_spatial_student`.
+Implementation introduces default-preserving trajectory hooks for simulator
+configuration, next-history sizing and collection completion. Fix 9 collects
+1,024 usable teacher histories, recording the distinct number of raw captures
+and physical intervals. It preserves camera resolution when extending histories.
+
+The matched fitting protocol uses cached spatial features, equal-history mean
+forward KL, Adam .0001, batch 64, at most 240 epochs, at least 60 before
+validation-plateau stopping (40 epochs without best-KL improvement), and a
+ReduceLROnPlateau factor .5/patience 10/minimum rate .000001. Global gradient
+norm is clipped at 5 with frequency reported. Both students use the same
+episode split and minibatch order. Batched evaluation groups equal-length
+histories so padding does not change recurrent predictions. Resume tests
+compare interrupted and uninterrupted fitting exactly.
+
+The first readiness/resource invocation uses `--stage resource`, the explicit
+local model override and a cumulative 1,020-second implementation charge. It
+seals software, geometry and resource units plus two short teacher diagnostics,
+then exits for a resource review before full stationary collection. The same
+root resumes with `--resume --stage all`; completed units are reused.
+
+The V1 resource pilot caught a teacher-interface defect before any new data:
+the spatial wrapper delegated Qwen operations but failed the teacher's explicit
+encoder type check. Teacher calls now receive the underlying frozen Qwen
+encoder; learner calls retain the spatial wrapper. The V1 attempt and its two
+completed units remain intact. V2 carries its 1,100.974 seconds of active work
+plus the separately charged correction interval, rather than resetting the
+14-hour ledger. A focused regression checks the teacher delegate.
+
+V2 completed its resource and two teacher diagnostics at 1,433.641 cumulative
+active seconds. Measured head FD+TD updates were approximately 33 ms (64 units)
+and 35 ms (128 units). The nominal 448x336 learner image still produced the
+same 88 tokens as 320x240: the fast processor retained its initial pixel cap.
+V3 passes the pixel bound explicitly for each processor call and records the
+effective grid dimensions, alongside offline fitting throughput and device
+memory. V2 remains preserved; its diagnostics are not initialization evidence.
+V3 carries its complete ledger and the additional correction interval. No
+online learning or primary initialization collection preceded this correction.
+
+### 10. Resource Readiness And Main Launch (2026-12-01)
+
+V3 completed readiness at 1,703.488 cumulative active seconds. The selected
+320x240 input is processed at 308x224 (88 merged visual tokens), compared with
+24 tokens at the previous 160x120 setting. The correctly processed 448x336
+candidate produces 192 tokens; its .166-second single-image feature time
+exceeded the profile's 15% relative-cost allowance against .144 seconds at
+320x240. Both resolutions retain six spatial summaries and the context vector.
+
+Cached offline forward/backward for 64 histories measured .0093/.0115 seconds
+at hidden sizes 64/128. Real FD+TD updates measured .0321/.0339 seconds for
+65 records; initial Fisher operations measured about .007 seconds. These are
+small timing panels, not precision benchmarks or full episode forecasts.
+Device memory use was approximately 7.1 GB including reserved/non-tensor use.
+The two Qwen teacher trials measured median command latency near .908 seconds
+and p95 near .924 seconds, consistent with the inherited one-action latency
+model. Neither trial won; one included five right-steer decisions. They remain
+diagnostic-only and are excluded from the initialization dataset.
+
+The resource report was published before primary collection. The same V3 root
+then resumed with `--resume --stage all --offline` for the authorized remainder,
+reusing all completed readiness units. Scope and 14-hour cumulative cap are
+unchanged. Model weights are reused through the explicit model-path override
+stored in the ignored run configuration, not a source-code dependency.
+
+### 11. Live Recovery Check (2026-12-01)
+
+A deliberate stop/resume check during collection preserved n=484 captured
+intervals, 427 usable histories, 31 completed episodes and six rows of the
+unfinished episode. The worker exited cleanly at 3,234.759 cumulative active
+seconds. Resumption reused the five sealed readiness units and continued the
+same episode, subsequently advancing to n=494. The ledger retained earlier
+runtime and added 30 seconds of operational support (1,290 cumulative support
+seconds). No data, seed or curriculum restart was introduced.
+
+Reporting-only additions include initial-Fisher spectrum/allocation figures,
+a clarification that collection stops by usable histories, portable notebook
+load paths, and concise readiness-correction notes. Scientific sources and
+settings remain frozen under V3. Final source/frame/media/history verification
+is prepared as a separate immutable closeout operation.
+
+### 12. Populated-Archive Timing Supplement (2026-12-01)
+
+The first head timing used only one newly formed Fisher factor. A separate
+CPU-only resource unit therefore populated the model-derived archive to 64
+columns before measuring updates at both student widths. No observations or
+accepted learner updates were added; fitting was confined to disposable timing
+copies with synthetic covariates and the same conditional-likelihood Fisher.
+The producer and its hash are sealed with this resource unit.
+
+Median FD+TD update times were .03335/.03628 seconds at widths 64/128; retirement
+Fisher operations including rank-64 compression cost .00812/.01056 seconds.
+Five warm repetitions were recorded per size. The supplement ran concurrently
+with collection, so its wall time is already covered by the campaign ledger.
+It confirms the modest head-cost increase without treating the initial
+one-factor timing as a full-rank measurement.
+
+### 13. Operational Recovery And Reporting Correction (2026-12-01)
+
+A VS Code window reload interrupted the harness-owned worker during frozen
+feature caching. Resumption moved to detached tmux session `plan19-fix9`, with
+the same V3 scientific configuration and all 137 numerical source hashes intact.
+The sealed collection was reused; no recollection or fitting reset occurred.
+
+Both student fits and their four predeclared eight-layout development panels
+then completed. The selected candidate is S128's minimum-validation-KL checkpoint
+at epoch 77. All four development candidates recorded zero successes; selection
+therefore remains a best-valid-candidate decision based on mean task return,
+not evidence that larger capacity establishes navigation proficiency.
+
+The reporter stopped on selection's valid integer episode count because it
+expected an episode list for every operation. A reporting-only correction now
+validates this field by operation. Numerical producers, completed units and
+selection are unchanged. The same root resumes with all completed evidence
+reused and a 300-second additional support charge (1,590 cumulative seconds).
+Twenty-four focused reporting, alignment and closeout tests passed.
+
+An artifact-only supplement recovers signed physical steering errors omitted
+from the original fitting summary. It reads saved student checkpoints and
+cached features, uses student-minus-teacher probability-weighted steering,
+and writes 24 small group summaries under `reporting/alignment`. It adds no
+observations, fitting updates or selection changes. Its producer and input
+receipts are sealed separately. The results notebook still reads scalar JSON
+only; it does not calculate these predictions.
+
+## Phase 3 Fix 10: Student Alignment And Initialization Coverage (Authorized, 2026-12-02)
+
+**Status: implementation and execution authorized by the user on 2026-12-02.**
+This amendment records the agreed design following inspection of Fix 9. Astra
+authors the plan; Sol owns subsequent implementation, profiling, execution and
+closeout after authorization. The proposed incremental forecast is **10.25--16.5
+active wall-clock hours**, with an **18-hour proposed ceiling**, subject to the
+early resource measurements below. It does not authorize resuming Fix 9 or
+operating the physical robot. Preserve every earlier plan section and result.
+
+### 1. Motivation And Scientific Question
+
+The research goal remains statistically and computationally efficient continual
+learning after a well-initialized model begins encountering distribution shift.
+Fix 9 did not establish that starting point. Its selected student generalized
+poorly on turns before online learning began, and its representations froze at
+that imperfect initialization. Online head fitting was therefore being asked to
+compensate for unresolved imitation and representation errors while the task
+was also changing. This is weak evidence about the intended local statistical
+efficiency of STM/LTM; first establish a more credible initialization.
+
+The relevant saved alignment measurements are:
+
+| Distillation candidate | Training left agreement | Validation left agreement | Training right agreement | Validation right agreement |
+| --- | ---: | ---: | ---: | ---: |
+| Fix 8, S64, selected epoch 118 | 22.6% | 12.0% | 53.5% | 63.2% |
+| Fix 9, S64, best-KL epoch 113 | 91.1% | 54.3% | 69.9% | 55.9% |
+| Fix 9, S128, selected epoch 77 | 86.1% | 40.0% | 69.3% | 67.6% |
+
+These are teacher-command agreement fractions, not navigation success. The
+validation episodes were used for checkpoint selection. Fix 8 mixed 580 old
+straight-only demonstrations with 420 new histories; Fix 9 used 1,028 new
+histories, split into 807 training and 221 validation histories. Fix 8 and Fix 9
+also differed in features, geometry and initialization, so their comparison
+does not isolate model size. Within Fix 9, both sizes show limited turn
+generalization. Repeated epochs reused the same training histories; they did
+not acquire additional data. A plateau therefore does not establish sufficient
+initialization data or the local efficient-estimator assumptions of the theory.
+
+Two implementation choices also deserve correction. The teacher generated
+commands under a navigation-specific system prompt with explicitly highlighted
+current guidance, while the student received features from a separate,
+less explicit context rendering. Its visual information was reduced to six
+averaged regions from the language decoder. The intended division of work is
+for frozen Qwen to interpret language and provide guidance, while a compact
+student turns visual evidence, guidance and action history into controls without
+autoregressive command generation. Make that division explicit.
+
+The user clarified that Initial A already has broad layout support: the later
+blocking intervals are subsets of the initial feasible barrier interval, with
+the target law fixed throughout. **Do not broaden, simplify or otherwise change
+the game generator.** More initial episodes are intended to sample this same
+distribution more thoroughly, not introduce a new diversity treatment. Later
+reset distributions continue their existing smooth contraction toward Final A.
+
+There is also a separate engineering defect. Fix 9 G1 sealed after 1,045 online
+acquisitions; G2 stopped at 526/1,024 during low-rank archive SVD compression.
+Its cumulative ledger was about 5.53 active hours, below the authorized cap.
+The campaign was not completed. Preserve this partial evidence and distinguish
+that numerical failure from poor predictive performance. Do not silently mark
+Fix 9 complete or migrate its unfinished trajectory into this new experiment.
+
+**Question:** with teacher-matched language conditioning and a direct visual
+path, does increasing stationary initialization data improve held-out imitation
+and physical steering enough to support useful subsequent head-only learning?
+This is an initialization repair and bounded capability study, not a new claim
+of FD superiority, MLE efficiency, or samples saved relative to replay.
+
+### 2. Fixed Scope And Comparisons
+
+Use one architecture, **S128**, meaning a single-layer LSTM with hidden/cell
+width 128. This name is unrelated to EWC rank. Keep **EWC rank 64** in
+$\widehat{\mathcal I}=LL^T+\Lambda$, and keep the inherited head-only FD+TD
+treatment. The changed input architecture may change the total offline fitted
+parameter count; holding recurrent width fixed is not a parameter-count match.
+Report the actual offline inventory and the much smaller online inventory.
+
+The only planned fitting comparison is nested **1x / 2x / 4x initialization
+data**, using the repaired architecture and common fitting/selection rules.
+There is no S64 repeat, EWC-rank survey, reward-scale comparison, old-architecture
+refit campaign, new replay control, category B, LFU or adaptive-$\pi$ treatment.
+Historical Fix 8/9 results remain contextual, not matched controls for the
+combined architecture repair. The nested fits directly study the value of
+additional observations within the repaired architecture.
+
+Only the accepted **4x initialization** enters **one complete G online learning
+trajectory**. The 1x and 2x models are offline data-size comparisons, not online
+arms. This explicitly reduces Fix 9's two-stream follow-up to one stream so
+resources concentrate on initialization. Do not add another stream without a
+later instruction. Statistical significance across independent trained agents
+and an FD-versus-replay $S$ statistic are outside this scope.
+
+### 3. Numerical Repair And Software Acceptance: 10A
+
+Inspect Fix 9's saved pre-failure checkpoint and reconstruct the failing
+retirement operation on a disposable copy before proposing the final numerical
+implementation. Check factor entries, scales, dtype/device, residual diagonal,
+rank, and finite values; save a compact failure reproducer and diagnostics.
+Repeated singular values alone do not prove that the learner diverged. Never
+replay retirement into the original incomplete unit or modify its checkpoints.
+
+The archive still represents the same declared Fisher approximation. For a
+fresh factor $G$ and existing $L$, compression starts from
+
+$$
+A=[\sqrt{\alpha}L,\sqrt{\beta}G],\qquad
+d'=\alpha d+\beta\operatorname{diag}(GG^T).
+$$
+
+Retain up to 64 leading singular directions, then preserve the full represented
+diagonal by setting $\Lambda'=\operatorname{diag}(d'-\operatorname{diag}(L'L'^T))$.
+Discarded off-diagonal structure is the existing rank approximation, not
+permission to discard its diagonal mass. Keep the initial equal-weight mixing
+and later $\pi$ weighting unchanged, including once-only scaling across chunks.
+
+Implement a bounded robust decomposition route. Prefer thin QR plus SVD of the
+small core in float64, with a CPU float64 fallback on decomposition failure if
+the primary device/backend is implicated. The measured stable route may become
+the default for this version. Avoid normal-equation inversion, a full
+parameter-square matrix, random jitter that changes the matrix being estimated,
+or a silent fallback to rank zero. Reject nonfinite inputs explicitly. Log the
+backend, precision, fallback count, discarded mass, residual/diagonal errors and
+timing. Convert back only after checking the resulting representation.
+
+Numerically tied singular subspaces need not have identical factors or signs.
+Compare represented matrix operations, retained/discarded energy and diagonal
+accounting within dtype-aware tolerances. Require a finite PSD representation
+and distinguish roundoff correction from material negative residuals. Publish
+the new archive state only after validation succeeds. An interruption or failed
+compression must leave the previous archive and retirement cursor intact.
+
+Tests must cover the saved failure when reproducible, zero/rank-deficient and
+repeated-spectrum inputs, wide dynamic ranges, rank zero, ordinary-spectrum
+agreement with the existing method, multi-chunk scaling, failure atomicity,
+exactly-once retirement, and resume equivalence of represented quantities.
+Profile a populated rank-64 archive, not just its first insertion. Preserve
+existing likelihood, FD, three-step EWC-utilization and Woodbury-solve checks.
+This numerical change gets a new producer/config identity; it is not an edit
+under Fix 9's frozen source hashes.
+
+### 4. Teacher-Matched Conditioning And Direct Vision: 10B
+
+Keep the pinned frozen, quantized Qwen backbone, Fix 9's 320x240 camera setting,
+effective processor grid, teacher action vocabulary, probability floor, and
+existing canonical navigation prompt and per-action guidance semantics.
+The evaluator remains the frozen six-example visual scorer with its existing
+160x120 preprocessing. Do not alter signed-square rewards or add compliance
+rewards. All runtime dependencies must be in this checkout or declared packages;
+the older robot repository is a reference, never an import dependency.
+
+Build one shared canonical decision-input renderer for teacher and student.
+It must preserve the same system instructions, current-operator emphasis,
+permanent task, active/completed guidance, executed controls and timestamps.
+The teacher continues generating its recorded action JSON. The student obtains
+conditioning from the same frozen transformer prefill **before any teacher
+answer tokens are generated**. Do not feed the recorded answer, generated
+decision hidden states, future frames/rewards, or privileged geometry into the
+student. A feature useful only after teacher command generation would defeat
+the fast-student objective.
+
+Record the canonical prompt and token-input hashes. Preserve and disclose
+teacher schema-recovery attempts and effective retry prompts. Reused records
+must have compatible canonical prompt/model/observation provenance; any retry
+deviation is explicit, not evidence of bitwise prompt parity. Student features
+always use the available canonical decision input, never a target-dependent
+retry choice. Report recovery prevalence and its directional composition;
+do not quietly filter out difficult turning examples or regenerate labels just
+because a student fails to imitate them.
+
+The intended two-input architecture is:
+
+```text
+Current image -> frozen vision encoder -> ordered visual tokens -> visual map --+
+                                                                              |
+Same image + canonical language context -> frozen Qwen prefill -> guidance map -+-> S128 LSTM -> actor
+                                                                              |
+Executed controls, elapsed time and spatial/token-position information ---------+
+```
+
+Extract visual tokens from Qwen's vision encoder/projector output, before the
+language decoder, retaining spatial order and the recorded grid. These are
+already learned image features, not raw RGB. Use a shared modest channel
+projection, initially 64 dimensions, for each visual token and a separate
+64-dimensional projection for the contextual guidance vector. Do not reuse one
+map for both semantic roles. Feed spatial tokens in fixed frame/row/column order
+with explicit position/type information and an action-readout step after each
+frame. S128's final readout supplies the existing seven-logit actor and the
+head-only critic interface. Use standard batched PyTorch recurrence where it
+preserves the declared computation; avoid slow Python loops over every patch.
+
+Keep the existing causal four-frame history and reconstruction from zero for
+this fix. The new recurrent sequence contains visual tokens within each frame,
+not just four pooled inputs, so its fitting cost must be measured. Do not add
+longer episode memory, open-loop action chunks or asynchronous transformer
+refresh in this experiment. The split visual/guidance design supports exploring
+those later without requiring them now. The contextual transformer may still
+use the image to interpret instructions and plan; a direct visual path does
+not require making guidance blind to the scene.
+
+All transformer/vision weights stay frozen. During offline distillation train
+the visual and guidance maps, recurrent model and actor LTM parameters, with
+neutral STM. After acceptance, freeze this representation and tune only the
+existing actor/twin-critic LTM and rank-one head STM online. Representation STM
+is not an additional treatment. Verify actor and feature parity at handoff.
+
+Reuse vision computation between the two paths when exact and practical. Cache
+frozen visual tokens by image/model/processor identity, and contextual vectors
+by the entire causal input, role and prompt identity. A changed instruction on
+the same image must invalidate the contextual cache. Never cache a trainable
+projection as if it were frozen during fitting. Store shared frames/tokens
+once and refer to them from histories; do not duplicate a four-frame payload
+for every overlapping history. An explicit existing model path is optional;
+fresh clones retain pinned-download defaults under the ignored project cache.
+
+Before large collection, run causal prompt-parity checks and small development
+probes with the same image and contrasting left/right/straight guidance. Verify
+that the contextual vector responds and that the wiring remains differentiable
+through the trainable maps. These probes are diagnostics, not extra teacher
+training labels or a guarantee of semantic understanding. Profile representative
+guided and unguided contexts, actual visual-token counts, VRAM, feature time,
+cached fitting throughput, populated-archive updates and camera-to-command
+latency. The physical clock continues during computation. Do not hide slower
+inference by pausing simulation or silently changing the control interval.
+
+### 5. Fourfold Stationary Initialization Data: 10C
+
+Target **at least 4,112 usable unique teacher histories in total**, four times
+Fix 9's 1,028, finishing the last episode. Aim for at least **3,228 training
+histories**, four times its 807, after episode-level splitting; allow a modest
+recorded episode overshoot to satisfy both counts. This is roughly 3,100
+additional usable demonstrations when all Fix 9 records are reusable, not
+4,112 additional demonstrations or four times as many optimizer exposures.
+
+Reuse compatible sealed Fix 9 collection records, images, targets and task
+scores by receipt. Recompute features under the new encoder identity. Check
+model and primary teacher-prompt identity, geometry, resolution, action map,
+guidance timing, rewards and causal histories before reuse. Do not reuse its
+student parameters, fitted representations or Fisher as the new initialization.
+If some observations cannot be reused, explain why and replace their count
+through the same stationary collection process, updating the forecast.
+
+All collection episodes use **Initial A**, with the broad existing target and
+barrier distributions unchanged. Freeze the teacher, guidance rule and .5
+per-action guidance probability throughout initialization. Do not advance the
+difficulty clock, taper guidance, cherry-pick successful/turning episodes, or
+change the reward/teacher after inspecting learning curves. If a demonstrated
+implementation defect requires a change, version the affected collection and
+resolve compatibility rather than mixing incompatible targets silently.
+
+Record all physical intervals, schema recoveries, fallback commands and invalid
+targets. Only a valid causal teacher-labeled history enters distillation; a
+fallback interval remains an acquisition even when it supplies no imitation
+target. Distinguish usable histories, raw acquisitions, episodes and optimizer
+exposures. Repeated or overlapping histories do not become independent episodes.
+Report action proportions and guidance coverage, including counts of left,
+right, straight, reverse and camera commands; these are diagnostics of the
+unchanged sampling process, not instructions to force class balance.
+
+Preserve Fix 9's recorded episode train/validation assignments. Split newly
+collected episodes with a separately named deterministic approximately 80/20
+rule independent of outcomes and actions. Freeze the complete validation panel
+before the nested fitting comparison and use exactly that panel for all three
+fits. Keep every frame/history of an episode on one side of the split. The
+separate fresh online evaluation layouts are not part of this validation set.
+
+The 1x training set is the compatible original 807 training histories. Extend
+it in a predeclared episode order independent of outcomes to at least 1,614
+histories for 2x and to all eligible training histories for 4x, at least 3,228.
+Never split an episode to hit an exact count. If full original reuse is
+impossible, declare replacement nested subsets before fitting and report the
+actual denominators. All three use the same random initial student weights,
+feature definition and selection protocol; larger fits start from those weights,
+not from the smaller fit's trained checkpoint. This makes the comparison about
+additional data with adequate fitting, not extra inherited optimization.
+
+### 6. Nested Fitting And Initialization Evidence: 10D
+
+Fit each size by the equal-history forward-KL objective
+
+$$
+\widehat L_N(\phi)=\frac1N\sum_{i=1}^N
+D_{\mathrm{KL}}\!\left(q_i\,\|\,p_\phi(\cdot\mid H_i)\right),
+$$
+
+where $q_i$ is the saved floored teacher command distribution, not a claim of
+calibrated Qwen uncertainty. Each epoch reshuffles and visits the fixed training
+set once; it never adds observations. Do not introduce class reweighting, a
+steering-loss auxiliary term or label sharpening as another scientific knob.
+Physical steering fidelity is measured directly alongside the KL objective.
+
+Start from Fix 9's numerical protocol: Adam .0001, batch 64, global norm clip
+5, at most 240 epochs, a minimum of 60, validation-KL plateau patience 40,
+and learning-rate reduction by .5 after 10 plateau epochs down to .000001.
+Use the same settings for the three sizes and independently named deterministic
+order seeds. GPU fitting of cached features is allowed and encouraged if the
+resource pilot shows a benefit; it must not enable transformer gradients.
+Checkpoint epoch/minibatch, optimizer, learning-rate schedule, RNG and candidate
+states. Report exposure counts and fitting time as well as dataset size.
+
+Do not interpret a wall-time-truncated or still-improving fit as a data-size
+plateau. Within the fitting allowance, Sol may make one evidence-driven common
+optimizer repair or extend an under-solved fit. Record the change and rerun
+affected comparisons under the shared rule; never selectively tune the 4x
+model against its final test outcomes. Retain the original failed/partial fit.
+
+The primary candidate at each size is minimum validation KL; resolve numerical
+ties by lower direction-balanced steering RMSE, then earlier epoch. Retain a
+best-steering checkpoint for diagnosis, not a separate online condition. Plot:
+
+- Training and validation KL against actual unique training histories, with
+  each size's selected checkpoint clearly marked.
+- Training and validation left/right/straight agreement against dataset size,
+  and corresponding probability-weighted steering RMSE and signed bias.
+- Guided/unguided KL and directional errors, with their own denominators.
+- Compact epoch curves and optimization/clipping diagnostics that establish
+  whether each fit had a reasonable opportunity to converge.
+
+For clarity, direction agreement is categorical argmax agreement conditional
+on the teacher's chosen command. Executed steering is instead
+$25^\circ(p_{\rm right}-p_{\rm left})$. Balanced steering RMSE is the square root
+of the equally averaged left/right/straight group MSEs, with absent groups
+labeled unavailable. Signed error is student minus teacher. The main notebook
+must explain these differences so weak physical turns cannot hide behind a
+correct most-probable label. Training/validation gaps are descriptive, and
+validation used for selection is not an untouched test.
+
+Inspect a bounded set of preselected development histories and initial-A
+rollouts for the 4x candidate, including guided left/right cases and unassisted
+pursuit. Budget at most eight development episodes for this check; it is not
+a new hyperparameter tournament. Log cue age, delivered guidance, physical
+steering and collisions. If imitation improves but steering remains weak,
+identify that discrepancy rather than silently switching to argmax controls.
+
+Low success or imperfect alignment is not an automatic execution veto. After
+the bounded repair opportunity, proceed with the best valid **4x** candidate
+and explicitly state any unresolved initialization limitation. Nonfinite
+parameters, data leakage, broken prompt/input contracts or invalid archive
+accounting require correction before scientific execution. More data and a
+well-solved empirical objective do not themselves prove classical-MLE
+efficiency or an accurate population anchor; report what the evidence supports.
+
+### 7. Fresh Archive And One Online Assessment: 10E--10F
+
+Freeze the accepted maps/LSTM. Copy the selected actor into the inherited
+head-only learner and verify logits, probabilities and mapped controls on
+preselected histories. Initialize the twin critics on training data while
+preserving the actor. Rebuild the rank-64-plus-diagonal joint-likelihood Fisher
+at that accepted anchor from all unique training histories with equal initial
+weight, using the repaired compressor. No initial $\pi$ decay, validation
+contributions, stale archive import or repeated counting of fitting exposures.
+STM starts neutral. Record critic convergence, Fisher spectra/allocation,
+diagonal conservation, unique-data count and decomposition diagnostics.
+
+Retain the calibrated FD+TD recipe: replay capacity 256, batch 64 plus the
+current record, four replay rounds, three optimizer steps per event, learning
+rate .001, AWAC temperature 1, action and critic variances 16, exploration
+standard deviation 2, target rate .05, EWC rank 64, ridge .1, $\pi=.025$,
+FD strength 12.142951965332031, FD step .01, four integration draws and
+log-weight bound 5. Validate these against the resolved inherited recipe at
+implementation time and record any discrepancy rather than guessing a default.
+Conditional targets/weights stay frozen within each local fit, as established
+in Fix 5. Retirement alone inserts online observations into EWC; no LFUs here.
+
+Run one fresh G stream through 1,024 unique online intervals and natural
+completion of its last episode. Reset the online acquisition/difficulty clock
+after initialization. Keep the existing smooth Initial-A-to-Final-A curriculum
+and per-action guidance taper from .5 to zero. Initial data collection must not
+consume this taper. All rewards, physical timing and action-mixture execution
+remain unchanged. Record actual compute latency and its physical consequences.
+
+Use fresh paired unassisted Initial A and Final A layout panels before learning
+and at the endpoint: eight layouts per difficulty. Use the same preselected
+common four at nominal online acquisitions 256, 512 and 768. Record actual
+acquisitions at episode-boundary checkpoints. Evaluations have no guidance,
+exploration, fitting or archive insertion. Keep longitudinal curves on the
+common four, and report the full eight-layout paired endpoints separately.
+Do not use these fresh outcomes for selection or a retrospective repair.
+
+Save task rewards, success/collision/deadline outcomes, commanded/executed
+steering and yaw, guidance receipts, and held-out likelihood components with
+their target provenance. Teacher KL, changing-target TD/NLL and task return
+are distinct quantities. Paired return intervals across layouts describe this
+one trained agent conditionally; they do not establish an effect across
+independent trained agents. No sample-equivalence or $S$ estimate is justified
+without a suitable matched comparator and supported risk crossings.
+
+### 8. Reporting And Human Inspection
+
+Append **Phase 3 Fix 10: Student Alignment And Initialization Coverage** at the
+bottom of `plan19_results.ipynb`, preserving Fix 9's partial outcome. Open with
+the motivation, the teacher/vision/LSTM diagram and a short explanation that
+Initial A already contains the later layouts in its support. Show the unchanged
+curriculum diagram with initialization's separate stationary clock. The main
+data-size x-axis is **unique initialization training histories**, never epochs
+or an ambiguous acquisition count; include episode counts in a compact table.
+
+Keep the visible report concise: progress/forecast near the top; early resource
+costs; demonstration counts/action proportions; the three-point data-size curves
+and a compact directional table; the one online stream's paired task outcomes;
+and a conclusion distinguishing better initialization from downstream learning.
+Expose total histories, training/validation split, raw intervals and fitting
+exposures separately. Summarize numerical repair/fallbacks and material changes
+in plain language; plot spectra instead of printing float vectors or inventories.
+
+Refresh after sealed units and approximately every ten minutes. During
+collection and feature preparation show meaningful count/time progress, not
+empty alignment plots suggesting failure. A partial fitting curve is labeled
+provisional and is never connected to final curves with a different denominator.
+The notebook only reads artifacts and renders lightweight summaries; all
+collection, model inference, fitting and numerical repair stay in Python.
+
+Retain synchronized camera/top-down recordings with exact guidance, its
+availability/age, executed controls and episode timing. Use a collapsed gallery
+organized as **teacher initialization / student development / online training /
+unassisted assessment -> initial / medium / final difficulty -> success /
+failure**, targeting up to three available clips per group in stable episode
+order. Initialization is Initial A only; do not invent medium/final collection
+groups. Include a few preselected examples independent of outcome and delivered
+left/right corrections. Link training footage near the learning plots. Do not
+generate additional episodes merely to fill a missing gallery category.
+
+### 9. Recovery, Tests And Immutable Delivery
+
+Implement a separate campaign, provisionally
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v1`, with a new
+producer archive and schema identity. Document its actual Python entry point
+and commands after implementation. Provide `--resume`, status, reporting and
+graceful-stop operations, and support a detached tmux launch when requested.
+Read Fix 9 only through verified bounded receipts; neither startup nor reporting
+should replay all earlier experiments or deserialize every historical payload.
+
+Checkpoint new collection episodes and simulator state, guidance/action
+ownership, seeds, observation IDs, pending scores/commands, feature cursors,
+episode splits and nested-subset membership, fit optimizer/scheduler/RNG state,
+critic/Fisher cursors, retirement transactions, replay state and evaluation
+progress. Recover from unannounced interruption without changing the sampling
+law, redrawing guidance, duplicating observations or repeating an archive
+insertion. Completed units remain immutable. Only incomplete units can resume;
+material prompt/feature/numerical changes version the producer and affected
+descendants while preserving reusable upstream data.
+
+Add focused tests for the compressor repair, prompt parity and causality,
+instruction-sensitive cache identity, direct-vision token ordering and spatial
+metadata, no generated-answer leakage, new model shapes, neutral STM, fixed
+S128 and rank-64 configuration, nested whole-episode subsets, train/validation
+separation, once-per-epoch visits, actor-preserving handoff, equal-weight Fisher,
+finite three-step EWC/FD behavior, paired evaluation denominators, immutable
+reuse and kill/resume equivalence. A tiny CPU smoke and representative GPU
+profile are part of authorized execution, not this planning-only change.
+
+Keep the existing **500 GB strict artifact ceiling**, check free space before
+large writes, and target no more than **40 GB incremental artifacts**. Store
+content-addressed pixels and raw frozen features once, with dtype/grid/identity
+metadata. Keep latest recovery states, selected/best diagnostic fits and bounded
+epoch summaries rather than every full optimizer state forever. A disk-space
+guard must leave an actionable resumable state before exhaustion.
+
+### 10. Wall-Clock Forecast And Sol's Authority
+
+Fix 9 measured about 4,034 seconds (1.12 h) for 1,028 usable demonstrations
+across 81 episodes and 1,260 physical acquisitions; frozen-feature preparation
+took 1,687 seconds (.47 h). Its S128 fit took about 185 seconds on cached
+features, and its completed online stream took 7,700 seconds (2.14 h), including
+its scheduled assessments. These are actual stage measurements, not the earlier
+14-hour ceiling. They motivate the forecast but do not establish the cost of
+the new token-sequence student or longer teacher-matched prefill.
+
+| Stage | Additional active wall-clock estimate | Included work |
+| --- | ---: | --- |
+| 10A--10B: implementation, numerical repair, input checks and resource pilot | 1.50--2.50 h | Tests, failure reproduction, causal feature audit and realistic timing |
+| 10C: additional stationary teacher collection | 3.25--4.50 h | Approximately 3,100 new usable histories, task scoring and saved media |
+| 10C: new frozen-feature preparation | 1.75--3.00 h | Re-encode reused observations and cache all new visual/contextual inputs |
+| 10D: 1x/2x/4x fitting and bounded development | .75--1.75 h | Three S128 fits, convergence checks, one bounded common repair and inspection |
+| 10E: accepted critic and Fisher initialization | .25--.50 h | Actor parity, fresh equal-weight archive and numerical diagnostics |
+| 10F: one full online stream and paired evaluations | 2.25--3.50 h | 1,024 intervals plus episode completion, evaluation scores and recordings |
+| Reporting, integrity verification and closeout | .50--.75 h | Protected closing work |
+| **Total forecast** | **10.25--16.50 h** | **Additional work; assumes compatible Fix 9 data/model reuse** |
+| **Proposed ceiling for review** | **18.00 h** | **Not authorized by this draft** |
+
+Replace this forecast after the early profile, before large-scale collection.
+Measure cached fitting with representative full visual-token histories, not
+the old four pooled recurrent inputs. Fit on GPU when useful, using detached
+feature batches and leaving Qwen frozen; keep cached storage on CPU/disk as
+needed. Exact caching, batching and validation/reporting optimizations are
+preferred ways to protect the budget. Do not silently reduce visual information,
+the 4x data target, S128 width, EWC rank or the online trajectory to make the
+forecast look favorable. Report model-download/startup time separately but
+charge it if incurred; an explicit local model override may avoid downloading.
+
+Charge implementation/support, unsuccessful attempts, scoring, feature rebuilds
+and closing work once in an incremental active-time ledger. Exclude user pauses
+and node borrowing. Protect 3.5 hours for the single online assessment and .75 h
+for closeout; unused allocations may cover the agreed work, not extra arms.
+If the measured scope cannot fit the subsequently accepted ceiling, report the
+forecast and exact resumable remainder rather than silently dropping evidence.
+
+Once execution is authorized, Sol may fix numerical/engineering defects, choose
+equivalent efficient kernels, adjust cache/batch placement, and make the bounded
+common offline-fitting repair without repeatedly blocking on user review.
+Record materially significant changes in the notebook and producer identities.
+Imperfect results do not require escalation or an unlimited rescue search:
+give initialization its declared data and fitting opportunity, continue with
+the best valid candidate, and report the remaining limitation honestly. Freeze
+the representation, learning recipe, task and fresh evaluation specification
+before the online assessment begins. Finish with a clear account of whether
+additional initialization data helped, whether steering fidelity improved,
+and whether those gains survived actual unassisted control.
+
+### 11. Execution Opening (2026-12-02)
+
+The user authorized Fix 10 in full, including the proposed 18-hour incremental
+ceiling. The new package is `numerical_experiment.picar_alignment_coverage`;
+default output is
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v1`.
+Two bounded workers implement numerical archive tests/repair and artifact-only
+reporting; the parent owns input architecture, data, likelihood integration,
+campaign and device execution. No old scientific module is edited for this fix.
+
+The implementation uses separate 64-channel visual/guidance projections,
+spatial token/readout positions and a standard single-layer S128 LSTM. Vision
+tokens and pre-answer canonical-prompt context are frozen and cached by content;
+overlapping histories refer to shared tensor files. Offline fitting trains only
+the projections, LSTM and actor; the accepted representation remains frozen
+during online FD+TD fitting. Reused Fix 9 collection source hashes still match.
+
+Run/status/report/stop commands are available through
+`~/.venv/bin/python -m numerical_experiment.picar_alignment_coverage`.
+Use `--resume --clear-stop --offline --stage all` to continue the same root.
+The resolved ignored configuration retains the explicit model-path override
+after the first invocation; fresh clones can use the pinned default download.
+Use the `stop` command for a graceful checkpoint request; unannounced node
+restarts are also supported. The first device invocation stops at
+`--stage resource` so the actual costs can be inspected before full collection.
+
+### 12. Numerical Acceptance Correction (2026-12-02)
+
+The saved Fix 9 G2 retirement was reproduced on a disposable copy: the original
+float32 SVD fails with two CPU threads but succeeds with one. Inputs are finite,
+and the float64 QR/core-SVD succeeds without jitter or rank reduction. This is
+evidence of a numerical/backend failure, not proof of learner divergence.
+
+Fix 10 V1's populated resource pilot then caught an additional precision-boundary
+check: promoting stored float32 factors and their rounded full diagonal to
+float64 requires accounting for storage roundoff before applying strict float64
+tolerances. V2 validates that boundary using the original storage tolerance,
+shrinks only roundoff-excess factor rows while preserving the full diagonal,
+and retains strict checks after compression. Realistic repeated Fisher
+insertions and checkpoint promotion are regression-tested. V1 collected no new
+initialization or online data and is preserved with its complete time charge.
+
+The active default root is now
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2`; its
+`--prior-attempt` receipt carries V1's ledger. A separate numerical acceptance
+unit verifies the saved retirement with the final numerical producer before
+new collection. The 18-hour ceiling includes both attempts.
+
+### 13. Resource Readiness And Main Launch (2026-12-02)
+
+V2 sealed software, numerical acceptance, collection reuse and the new device
+profile at .351 cumulative active hours. Eighty-six focused new/inherited tests
+passed. The final repaired archive completes the saved failing retirement with
+rank 64, finite residuals and approximately 1.1e-7 represented-diagonal error.
+The original source checkpoint is unchanged.
+
+The canonical teacher/student prefill hashes match. Contrasting left/right
+guidance changes the contextual vector (difference norm 6.59) while direct
+visual tokens stay identical. This verifies input plumbing, not semantic
+mastery. The 320x240 camera produces an 8x11 grid of 88 direct visual tokens.
+Single-image frozen feature extraction measured .252 seconds, a full four-frame
+batch-64 fitting forward/backward .0795 seconds, and a populated FD+TD head
+update .0342 seconds. Device use was about 7.31 GB. The new offline fitted
+inventory is 399,367 parameters; online fitting remains 4,193 LTM and 455 STM
+coordinates. S128 and EWC rank 64 are independently recorded.
+
+The remaining forecast is 8--14 active hours, to be refined by actual collection
+and feature preparation. Full execution resumes with `--resume --clear-stop
+--offline --stage all` in detached tmux session `plan19-fix10`, protecting it
+from VS Code window reloads. The log is
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2-main.log`.
+Notebook and status updates continue during the run.
+
+### 14. Live Recovery Check (2026-12-02)
+
+A deliberate graceful stop during the new collection preserved 49 acquired
+physical intervals, two completed episodes, and 17 rows of an episode awaiting
+reward labeling. The campaign exited at .428 cumulative active hours. The same
+V2 root resumed in `plan19-fix10`, reused its four sealed units, finished the
+pending labels and advanced beyond n=63. No collection seed, episode split or
+curriculum clock was reset. Support/verification time remains in the same ledger.
+A further tiny CPU handoff test passed through recurrent feature preparation,
+actor-preserving critic fitting and equal-weight rank64 Fisher construction.
+The complete focused acceptance suite now contains 87 passing tests.
+
+### 15. Reporting During Incomplete Units (2026-12-02)
+
+A reporting-only helper, `numerical_experiment.picar_alignment_live_report`,
+refreshes the artifact reader every 30 seconds in tmux `plan19-report-fix10`.
+Saved scalar video receipts now expose a small guidance gallery while collection
+or learning is still incomplete. These links are explicitly provisional and do
+not become sealed outcome estimates. No checkpoint deserialization, model
+inference or media decoding occurs in the notebook. The helper is separately
+recorded by its producer hash; numerical source identities remain unchanged.
+It exits when the campaign stops, and `--once` performs a single refresh.
+Reporting checks cover provisional links and their separation from paired
+endpoint evidence. Focused acceptance coverage now comprises 88 passing tests.
+
+### 16. User-Requested Pause (2026-12-02)
+
+The user requested the node back. Fix 10 checkpointed normally during stationary
+teacher collection; the experiment and reporting workers exited, and no
+experiment GPU process remains. The recovery manifest and checkpoint hashes
+were verified. No scientific settings, completed units or earlier artifacts
+were changed by the pause.
+
+The ledger is 7,213.809572 cumulative active seconds (2.003836 hours), including
+V1 and support work. New collection has 1,797 raw physical intervals, 108
+completed episodes and three rows in the unfinished episode. Its 1,226 usable
+teacher histories contain 1,021 training and 205 validation histories. With the
+reused Fix 9 corpus, there are 2,254 usable histories and 1,828 training histories
+toward the unchanged minimum targets of 4,112 and 3,228. No Fix 10 student fit
+or online learning trajectory has begun. Four readiness units remain sealed.
+
+The canonical root remains `alignment-coverage-fix10-v2`. On a later user
+instruction to resume, run from the repository root:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_coverage \
+  --resume --clear-stop --offline --stage all
+```
+
+This continues the saved episode and collection streams. Do not reset the
+ledger, re-add previously charged support work or count the node-borrowing
+interval as compute. Exact recovery details are at the top of
+`PLAN19_HANDOFF.md`; inspect actual processes before starting another worker.
+
+### 17. Authorized Resumption (2026-12-02)
+
+The user authorized resumption. The saved collection checkpoint and all frozen
+scientific source hashes verified successfully. The V2 campaign restarted in
+detached tmux `plan19-fix10`, appending to the existing main log and reusing its
+four sealed readiness units. It continues the same episode and random streams;
+the node-borrowing interval does not enter the active-time ledger. Dataset
+targets, architecture, learning recipe and the 18-hour ceiling are unchanged.
+
+The reporting-only V2 reader merges the active child's scalar preview with the
+campaign heartbeat, which deliberately omits epoch curves. Only the matching
+unit may supply these provisional curves; stale previews from other units must
+not appear as active fitting. This does not change scientific artifacts,
+checkpoint identities, fitted parameters or the separation of provisional and
+sealed evidence. Focused reader tests cover both matching and unrelated units.
+
+Startup verification observed continued collection through 1,837 new physical
+intervals and 109 completed new episodes. At that checkpoint the combined corpus
+had 2,261 usable teacher histories and 1,835 training histories, with 22 rows
+awaiting labeling in the current episode. The new checkpoint hashes verified;
+the campaign was running without an error at approximately 2.05 cumulative
+active hours. The reporting reader's 25 focused tests passed. These running
+counts are not final collection denominators or evidence of student learning.
+
+### 18. Second User-Requested Pause (2026-12-02)
+
+The user requested the node back. The ordinary stop command preserved the active
+collection checkpoint and the worker exited normally. Its recovery manifest and
+payload hashes verified, and the notebook refresher recorded the paused state.
+No experiment GPU process remains. No student fit or online trajectory has begun;
+the four completed readiness units remain immutable.
+
+At this pause there are 5,670 new raw physical intervals, 289 complete new
+episodes and 20 rows in the unfinished episode. New usable teacher histories
+number 2,342, split into 1,930 training / 412 validation histories. Including
+reused data, the corpus has **3,370 usable histories / 2,737 training histories**.
+The targets remain at least 4,112 / 3,228. Raw physical intervals are not usable
+teacher targets; invalid/fallback intervals remain in acquisition accounting.
+
+The ledger is 23,033.168245 active seconds (6.398102 hours), including V1 and
+support work. Keep the 18-hour ceiling and exclude node borrowing. On a later
+resume instruction, continue the same V2 root with `--resume --clear-stop
+--offline --stage all`; do not reset collection or re-add past support charges.
+The exact transaction is recorded at the top of `PLAN19_HANDOFF.md`. Collection
+has been slower than the initial forecast; reassess remaining costs once it
+seals, without silently reducing the agreed data targets or protected online
+assessment. This pause itself does not change experimental scope or settings.
+
+### 19. Second Authorized Resumption (2026-12-02)
+
+The user authorized continuing. The saved collection recovery manifest/payload
+and frozen scientific source hashes verified. The V2 campaign restarted in
+tmux `plan19-fix10`, reusing four sealed readiness units and loading the frozen
+Qwen model. The notebook refresher restarted separately. The same configuration,
+collection streams and unfinished episode continue; the preceding 6.398102-hour
+ledger carries forward without charging node borrowing. Dataset targets,
+protected assessment time and the 18-hour ceiling remain unchanged. No new
+scientific or reporting code was introduced for this restart.
+
+### 20. Interrupted-Run Forecast Review (2026-12-03)
+
+The user borrowed the node, then requested a check-in and revised forecast
+before any further execution. No worker remains. Root progress's `running`
+value is the last saved heartbeat, not live process state. The latest collection
+checkpoint verified at 8,606 raw intervals and 427 completed episodes, with 13
+rows in the unfinished episode. It contains 2,710 new usable histories, or
+**3,738 total usable / 3,046 training histories** including reuse. At least
+374 further usable histories and 182 training histories are needed. Feature
+preparation, all three student fits and the online assessment have not begun.
+The saved ledger is **10.355684 active hours**; node borrowing is excluded.
+
+The previous 8--14-hour resource forecast was an opening estimate and must not
+be treated as a current countdown. The artifact-based replacement is:
+
+| Remaining work | Additional active hours, unchanged implementation | Basis and qualification |
+| --- | ---: | --- |
+| Finish stationary teacher collection | 4.5--7 | 374 histories at approximately 57--83 usable histories/hour, assuming the rate stops deteriorating; finish the last episode |
+| Frozen vision/context features | 2--3 | Measured .252s per uncached row; full current/next histories, cache reuse and I/O remain uncertain |
+| Nested 1x/2x/4x fitting | 1--3 | Measured .0795s per representative full batch, with allowance for validation, tensor reads and checkpoints |
+| Bounded development, critics and Fisher | .3--.8 | Eight development episodes and all unique initial training histories |
+| One online G stream and scored tests | 2.25--3.5 | Earlier complete stream took 2.14h; new input architecture needs allowance |
+| Integrity verification and closeout | .5--.75 | Protected reporting and completion work |
+| **Rounded additional forecast** | **11--18** | **Planning range, not a confidence interval or guaranteed upper bound** |
+| **Projected total, including prior work** | **Approximately 21--29** | **Exceeds the approved 18h ceiling** |
+
+The remaining 18h allocation is about 7.64h, and the existing 13.75h preparation
+guard leaves only 3.39h before online time is protected. The unchanged forecast
+therefore does not fit either constraint. No limit was raised in this review.
+The slowest recent rate may continue deteriorating; simply granting more time
+without addressing the bottleneck is not the recommended next action.
+
+**Why the slowdown is not just four times the data.** Joining saved parent
+heartbeats to completed-episode record counts gives:
+
+| Charged-hour interval | Usable teacher histories/hour | Physical intervals/hour |
+| --- | ---: | ---: |
+| 1.00--2.00 | 622 | 1,103 |
+| 2.00--4.00 | 331 | 947 |
+| 4.00--6.00 | 203 | 830 |
+| 6.00--8.00 | 130 | 765 |
+| 9.00--10.00 | 64 | 721 |
+| 10.00--10.36 | 57 | 669 |
+
+The collection has made 18,481 durable checkpoint commits. Latest recovery state
+is 38.5MB; journal manifests account for 479GB cumulative state payloads written
+and mostly pruned, while retained collection artifacts occupy about 5.2GB.
+Three bounded, two-thread CPU probes serialized the same trusted state in
+1.485/1.672/1.569s, excluding disk writes. Omitting only the accumulated
+`initial_records` on a disposable in-memory copy reduced the median to .349s.
+These probes did not change an artifact, invoke Qwen or run a learner.
+
+Chronological probes of episodes 5--9, 195--199 and 420--424 found 64/70, 32/107
+and 7/108 intervals with teacher actions, respectively. Their median completed
+inference times were .658/.908/1.289s; the last crosses the one-second control
+deadline. The late group had 47 inference-expired intervals. No schema recovery
+appeared among these sampled delivered targets. Growing serialization and
+real-time deadline misses are observed facts; their causal connection is a
+strong engineering hypothesis, not yet isolated by a controlled profile.
+
+**Recommended conditional route.** Before more collection, version a compact
+recovery representation that refers to verified immutable completed-history
+payloads rather than serializing every accumulated history at every physical
+interval. Preserve current-episode state, pending labels/inference, RNGs,
+simulator receipts and exact evidence identities. Do not disable checksums,
+weaken crash consistency, pause physical clocks for inference or silently
+change deadlines, teacher prompts, guidance, data targets or learning settings.
+Verify recovery equivalence and measure end-to-end usable histories/hour before
+committing the remaining collection. Existing observations remain preserved.
+
+Allowing .5--1h for that repair/profile, a **conditional planning target is
+8--13 additional active hours, approximately 18--24 total**, if collection
+recovers to 200--400 usable histories/hour and cached fitting meets its allowance.
+These rates have not been demonstrated by the repaired implementation. A
+**24-hour total ceiling** is a recommendation for discussion, not authorization.
+Failure to recover throughput requires another forecast, not an unlimited run.
+
+This review changes reporting only. A bounded scalar JSON sidecar preserves the
+checkpoint identity, throughput samples, probe timings and forecast assumptions.
+The V3 notebook reader displays the revised stage table near progress without
+mutating canonical progress, completed units or scientific source identities.
+No GPU work, new observations or training were performed. Execution remains
+stopped pending the user's next instruction.
+
+### 21. Deferred Performance Debt And Reusable Initialization (2026-12-03)
+
+The user prefers to document the checkpoint-performance issue as engineering
+debt rather than spend the next implementation cycle repairing it. Section 20
+and its measurements remain the historical diagnosis; its proposed performance
+repair is **deferred**, not an execution prerequisite selected by the user.
+Do not repeat the growing-full-state checkpoint design in future campaigns.
+Prefer verified immutable payload references and bounded recovery state, and
+profile usable-data throughput under realistic simultaneous inference,
+checkpointing and scoring rather than an isolated GPU kernel. Preserve crash
+recovery and the real-time physical clock when eventually addressing this debt.
+No larger time ceiling or resumed run is authorized by this documentation step.
+
+**The main investment to preserve is the post-initialization model:** after the
+large stationary collection, distillation, critic initialization and initial
+Fisher construction, but before any online distribution-shift tuning. The
+current implementation already seals the following separate units before
+entering the online trajectory:
+
+| Retained unit | Reusable contents |
+| --- | --- |
+| Each `distillation-*` unit | Its final fit and selected best-KL / best-steering parameter states, optimizer/scheduler state and diagnostic curves, for 1x/2x/4x data |
+| `selection-*` | Accepted 4x visual/guidance projections, S128 LSTM and actor parameters, with selected epoch and data-size identity |
+| `initial_fit-*` | Actor-preserving initialized twin critics and selected full head state |
+| `initial_archive-*` | Complete initialized learner vector, EWC anchor and rank64-plus-diagonal archive, target/moment state, likelihood recipe and named RNG states |
+| Collection / feature units and run configuration | Original observations/targets, episode splits, feature references and frozen producer/configuration identities needed for reproduction |
+
+Together, `selection-*` and `initial_archive-*`, with their resolved configuration
+and frozen-backbone dependency, reconstruct the **full pre-online initialization**.
+The actor/critics and archive can be restored into a new learner; online RNG
+streams may deliberately be fresh and must be recorded. The frozen Qwen weights
+need not be duplicated in every checkpoint, but their pinned identity and the
+same preprocessing/prompt/input contract must be respected. Record the exact
+accepted unit paths and receipts in the final handoff so future experiments do
+not have to rediscover them or repeat initialization.
+
+These units have their own final `CURRENT.json` checkpoint and `COMPLETED` seal.
+Later online checkpoints live in a different unit and cannot overwrite or prune
+them. Recovery pruning keeps the latest two ordinary state payloads **within
+each incomplete unit**; it is not a promise to preserve every minibatch, epoch
+or intermediate online model. Best fit candidates and each completed stage's
+final state remain available even after the online run finishes or performs
+poorly. Future archival must preserve this dependency closure, not merely the
+last online checkpoint file.
+
+At this check-in the new post-initialization model **does not exist yet**:
+collection is still incomplete. More data is intended to improve initialization
+quality, not proof that it will. Judge the resulting model by the planned
+held-out imitation/steering diagnostics and unassisted development outcomes;
+preserve the selected initialization regardless of subsequent online results.
+
+An expanded tiny CPU handoff test seals the selected representation and initial
+Fisher/learner, exercises later online recovery pruning, verifies the original
+sealed files are unchanged, and restores the representation, actor, learner
+vector, EWC anchor and diagonal from those saved artifacts. This retention check
+changes no frozen scientific source, configuration, model or experiment data.
+
+### 22. Authorized 30-Hour Budget And Resumption (2026-12-03)
+
+The user requested resumption and explicitly authorized **up to 30 active hours
+total**, including the 10.36 hours already charged. This supersedes the earlier
+18-hour ceiling; it is not 30 additional hours. Checkpoint-performance repair
+remains deferred debt, and the fixed scientific scope/data targets are unchanged.
+
+The separately versioned `numerical_experiment.picar_alignment_budget` wrapper
+preserves the canonical V2 directory, configuration hashes and all frozen
+scientific files. A guarded Python AST transformation changes only the two
+operational stop comparisons and progress's displayed ceiling. It requires the
+exact original scope and matching frozen source hashes, and rejects structural
+drift. The original resolved protocol remains at 18h for identity verification;
+the separate authorization receipt is the authoritative operational extension.
+
+| Operational limit | Approved charged-hour threshold |
+| --- | ---: |
+| Total ceiling, including prior attempts/support | 30.00 |
+| Preparation guard, protecting online and closing work | 25.75 |
+| Scientific stop, protecting closeout | 29.25 |
+| Protected online allowance | 3.50 |
+| Closeout reserve | .75 |
+
+The wrapper archives itself, the transformed runner and a scalar protocol under
+`reporting/budget-extension-v1`; publication is write-once and rejects different
+provenance. It preserves the existing cumulative ledger, counts new support work
+once and excludes node borrowing. Seven focused CPU tests passed before GPU
+restart. The checkpoint and all original scientific source hashes verified.
+
+The detached main session remains `plan19-fix10`, appending to the existing V2
+main log. Future resume commands must use:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_budget \
+  --resume --clear-stop --offline
+```
+
+The ordinary Fix10 `stop` command remains compatible. The reporting-only V4
+reader displays the approved ceiling and records that the old 18h/preparation
+warnings belong to the earlier forecast. No collection optimization, new arm,
+changed reward, numerical estimator or model-selection rule was introduced.
+Preserving the sealed post-initialization model described in section 21 remains
+a priority before online tuning begins.
+
+The restart advanced collection to n=8,620 and saved a verified new checkpoint
+at approximately 10.461 cumulative charged hours. No error was reported; frozen
+scientific hashes still match. Combined budget-wrapper, reader and initialized
+model-retention checks passed 36/36, and the notebook displays the approved
+30-hour ceiling. No student-fitting or online-learning result is implied by
+these restart checks.
+
+### 23. Recovery After Another Node Interruption (2026-12-03)
+
+The user requested resumption. No experiment or tmux worker remained. The latest
+checkpoint manifest/payload, frozen scientific sources, budget wrapper and
+archived transformed runner verified. The saved collection contains 11,091 raw
+physical intervals, 544 completed new episodes and two rows in the unfinished
+episode. Combined with reuse, there are 3,892 usable histories and 3,175 training
+histories toward the unchanged minimum targets of 4,112 and 3,228. No student
+fitting or online assessment has begun.
+
+The saved ledger is 14.132647 active hours; node borrowing is excluded. The same
+V2 campaign resumes through `numerical_experiment.picar_alignment_budget` in
+`plan19-fix10`, with the original append-only log and a separate notebook refresh
+session. The approved total ceiling remains 30h. The performance repair stays
+deferred; no scientific, configuration or numerical changes were made for this
+restart. Recovery continues the same episode and named random streams.
+
+Post-startup verification confirmed collection advanced beyond n=11,104 and
+published a new manifest/payload-verified checkpoint at about14.183 charged hours.
+Both detached workers remained live, with no reported error. These are recovery
+checks, not new student-learning results.
+
+### 24. Recovery Near The Collection Minimum (2026-12-04)
+
+Another unannounced node interruption left no surviving experiment or tmux
+worker. Before resumption, the saved collection manifest/payload and all frozen
+scientific, budget-wrapper and transformed-runner hashes verified. Transaction
+`5222337ec26d4204a61f7898b94a9b8d` contains 14,417 raw physical intervals,
+699 complete new episodes and 21 rows in the unfinished episode. Including
+reuse, the corpus has **4,059 usable / 3,314 training histories**, against
+unchanged minimum targets 4,112 / 3,228. Collection still needs at least 53 more
+usable histories, with whole-episode completion; the training minimum is met.
+Student fitting and online learning have not begun.
+
+The saved ledger is **19.514906 active hours**. The approved total ceiling
+remains 30h, with the existing 25.75h preparation guard protecting online and
+closing allocations. The same budget-wrapper command and detached main/report
+sessions resumed the canonical V2 campaign. Startup journal replay precedes
+fresh GPU work. Node borrowing is excluded, performance optimization remains
+deferred, and no scientific source, setting or data target changed.
+
+Recovery verification then confirmed a new manifest/payload-checked transaction
+`c05401d81ff04514985654b015dc28c4`, containing 4,060 usable / 3,315 training
+histories and 700 complete new episodes. Collection advanced to 14,426 raw
+intervals at about 19.570 charged hours. Both detached workers remained live,
+with GPU activity, notebook refresh and no reported error. These checks verify
+resumption, not initialization quality or downstream learning.
+
+### 25. Completed-Collection Reporting Repair (2026-12-04)
+
+Collection sealed successfully after 753 new episodes and 15,538 physical
+intervals, with 3,084 new usable histories (4,112 including reuse). Before any
+student fit, the automatic report rebuild rejected its 33,016,575-byte summary
+against an 8 MiB per-file guard. The same valid summary also contains 1,192,013
+JSON values, above the inherited 500,000-value complexity guard. This was a
+reporting-capacity defect, not a failed collection or oversized notebook.
+Because report refresh runs between campaign stages, its exception stopped the
+campaign at 21.622953 charged hours. The user authorized repair and resumption.
+
+Reporting-only reader V5 permits **64 MiB / 2,000,000 JSON values for completed
+collection summaries only**. Ordinary summaries retain 8 MiB / 500,000 values;
+progress retains its 2 MiB byte limit, and the 64 MiB aggregate read budget,
+nesting/array bounds, finite-number validation, schemas, path checks and
+completed-only evidence rules remain enforced. Collection directory/operation
+labels must agree. No frozen scientific source, immutable artifact, data target,
+numerical method, scientific identity or 30-hour budget setting is changed.
+
+Acceptance includes separate byte/complexity limits, rejection of oversized or
+invalid inputs, compact notebook output, preservation of sealed collection
+files, and the existing numerical/budget/recovery checks. Against the actual
+saved corpus, notebook reconstruction took about 1.7 seconds and produced a
+6.22 MiB notebook, preserving all historical cells and all 15 checked sealed
+summary/manifest/completion-marker files across five units. Full episode detail
+is not embedded in notebook output. Producer/protocol evidence is saved under
+`reporting/summary-reader-v1`. Timed repair support is added once to the existing
+active ledger; interruption and discussion downtime are not charged.
+
+Resume uses the same approved budget wrapper and detached main/report workers.
+It reuses the completed collection before feature preparation and nested
+1x/2x/4x student fits. Initialization itself remains incomplete until the fitted
+representation and initial learner/archive units are sealed.
+
+The complete focused reporting, budget-wrapper and numerical test selection
+passed **49/49**. The sealed collection's summary hash matches its completion
+manifest; frozen scientific and operational-wrapper hashes still match. Timed
+repair support of 168.589210 seconds is charged once (cumulative support
+1,570.822266 seconds before normal wrapper bootstrap). Both detached workers
+were restarted using the existing append-only logs and approved budget wrapper;
+no new data collection is authorized or required by this repair.
+
+Restart verification confirmed reuse of the sealed collection and advancement
+to frozen visual/matched-language feature preparation: 16 / 4,112 histories at
+about 21.715 charged hours. Feature checkpoint
+`3c5df3e455974e07b378463441c999ed` passed manifest/payload verification and
+all frozen scientific source hashes still match. Both detached workers are
+live, with GPU activity and notebook refresh. Nested fitting and downstream
+initialization quality remain to be assessed; this repair changes no estimand.
+
+### 26. Graceful Pause During The 4x Fit (2026-12-04)
+
+The user requested node borrowing. Fix10 checkpointed and exited normally with
+status `paused`; the reporter refreshed the notebook's paused view and exited.
+Collection and frozen-feature preparation are sealed, as are the 1x and 2x
+distillation units. The common corpus is 4,112 histories, split into 3,361
+training / 751 validation histories. The 1x fit selected epoch 63 (validation
+KL .8740925); the 2x fit selected epoch 98 (validation KL .3707036). These are
+development/selection diagnostics, not new downstream navigation results.
+
+The 4x unit `distillation-6052d36268d0` remains incomplete at saved epoch 35,
+cursor 320 and 117,955 exposures. Recovery transaction
+`4c3b2a809f7d411eb63f1f580b955b64` passed manifest/payload verification and
+contains model, optimizer, scheduler, curves and best candidates. Frozen
+scientific and budget-producer hashes still match. Resume this checkpoint only
+after the user requests it; the root `STOP` marker remains intentionally set.
+
+The saved ledger is 25.420950 active hours. The 30h ceiling and 25.75h
+preparation guard remain unchanged, leaving .329h before the preparation guard
+and 4.579h under the total ceiling. Node borrowing is not charged. Review this
+remaining preparation allowance on resumption; no permission was granted to
+shorten the planned fit or reallocate the protected online allowance. The 4x
+selection, initial learner/Fisher and online learning stream are not complete.
+
+### 27. Resuming The Saved 4x Fit (2026-12-04)
+
+The user requested resumption. No prior worker remained and the GPU was free.
+The saved epoch-35/cursor-320 fit checkpoint and all frozen scientific,
+operational-wrapper and V5 reporting-producer hashes verified. The same V2
+campaign restarted in `plan19-fix10` using the approved budget wrapper and
+append-only log. The sealed collection, frozen features and 1x/2x fits are
+reused; no scientific setting or data target changed.
+
+The restart ledger is 25.420950 active hours, leaving 19.743 minutes until the
+unchanged 25.75h preparation guard and 4.579h under the 30h ceiling. This is not
+authorization to shorten the fit, modify model selection or reallocate the
+protected online/closing allowances. The campaign will checkpoint if its guard
+is reached, with incomplete initialization reported as incomplete. Node
+borrowing remains excluded and earlier support charges are not added again.
+
+Recovery verification confirmed reuse of all completed preparation units and
+fresh 4x fitting beyond the saved position: epoch 36 / cursor 3,361, with
+124,357 exposures at about 25.487 charged hours. Transaction
+`3204216a2bd74c72a37e5a6f027ddac4` passed manifest/payload verification;
+frozen scientific hashes still match. Both detached main/report workers are
+live, with GPU activity and refreshed notebook output. This is a recovery check,
+not completion of the 4x fit or online initialization.
+
+### 28. Authorized 33-Hour Total And Continued Initialization (2026-12-04)
+
+The campaign stopped normally at the preparation guard after 25.752945 charged
+hours, saving the incomplete 4x fit at epoch 68 / cursor zero and 228,548
+exposures. Collection, frozen features and the 1x/2x fits remain sealed. The
+4x fit's best validation KL was .3002193 at epoch 65; the existing patience-40
+rule or maximum 240 epochs still determines completion. No early acceptance or
+shortened fit is introduced. The remainder forecast is **3.5--6.5 additional
+active hours**: .3--1.5h fitting, .5--1h remaining initialization/readiness,
+2.25--3.5h online learning/evaluation and .25--.5h audit/reporting.
+
+The user explicitly approved the recommended **33-hour total ceiling**, three
+hours above the previous authorization, including all earlier attempts and
+support. This is not 33 additional hours. Updated operational thresholds:
+
+| Limit | Charged Hours |
+| --- | ---: |
+| Preparation guard | 28.75 |
+| Scientific stop | 32.25 |
+| Total ceiling | 33.00 |
+| Protected online allowance | 3.50 |
+| Protected closeout allowance | .75 |
+
+The separately versioned `numerical_experiment.picar_alignment_budget33` entry
+point preserves the earlier 30h launcher and `budget-extension-v1` receipt.
+It uses the same guarded AST transformation of only two stop comparisons and
+the progress display, preserving the original resolved configuration/18h
+identity and every frozen scientific file. New producer, runner and protocol
+are published write-once under `reporting/budget-extension-v2`. The new command
+supersedes earlier resume commands:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_alignment_budget33 \
+  --resume --clear-stop --offline
+```
+
+Reporting-only V6 validates both budget receipts and displays the later
+authorization without modifying either. A malformed newer receipt fails rather
+than silently falling back; a superseding receipt cannot reduce the ceiling.
+Allocation-limited/paused views display the current stop message rather than
+an inherited historical error. The larger-collection reader repair remains in
+place. Focused operational, reporting and numerical tests passed **60/60**,
+including preservation of the 30h producer/protocol and original run identity.
+Reader provenance is recorded alongside the new budget receipt.
+
+Resume the same V2 run, 4x model/optimizer/scheduler and named random streams.
+Keep the append-only main log, refresh the notebook during execution, and seal
+the selected post-initialization representation and learner/Fisher before online
+tuning. No scientific condition, data target, fitting rule, reward, likelihood
+or archive representation changes. Preserve cumulative active/support charges;
+only newly timed implementation work is added once, and downtime is excluded.
+
+The bounded operational/reporting update adds 206.978876 support seconds once
+(cumulative support 1,777.925206 seconds before normal wrapper bootstrap), with
+the charge and reader producer/protocol recorded alongside the new budget.
+The main worker restarted in detached tmux and published the 33h ceiling;
+the report helper is live and reads 28.75h as the new preparation guard while
+preserving the historical 30h receipt. No prior active time was reset.
+
+Post-startup verification confirmed fresh 4x fitting at saved epoch 69 / cursor
+3,361 and 235,270 exposures, around25.865 charged hours. Transaction
+`663023a733764ad3b700831964f34146` passed manifest/payload verification;
+frozen scientific and new budget-producer hashes still match. Both detached
+workers are live with GPU activity. Actual notebook output displays the 33h
+ceiling and 28.75h preparation guard. These are recovery checks, not completion
+of initialization or online learning.
+
+### 29. Fix 10 Completion And Reusable Initialization (2026-12-04)
+
+All 16 computational units and the root orchestration completed and sealed.
+The 4x fit stopped by its existing patience rule at epoch 105, selecting epoch 65
+with validation KL .3002193. Initial learner/Fisher preparation and the one
+authorized online G trajectory completed, followed by a passed final audit.
+The theory notebook is unchanged. Final charged time is **27.832064 active
+hours**, below the approved 33h ceiling. Both detached workers exited and no GPU
+compute worker remains. The final Fix10 notebook section reports completion.
+
+The reusable pre-online snapshot is preserved separately from online tuning:
+`selection-048588f4c49b` contains the accepted maps/LSTM/actor,
+`initial_fit-024b721f3274` contains the initialized critics, and
+`initial_archive-3c4c79b7bd2f` contains the full initial learner and rank64
+Fisher. All paths are under the canonical V2 root's `units` directory. The
+4x distillation unit and both best-candidate states remain sealed too. Exact
+transactions and restoration dependencies are recorded at the top of
+`PLAN19_HANDOFF.md`; preserve this dependency closure for future experiments.
+
+Completion-manifest, final-file and checkpoint-payload hashes verified at
+closeout for orchestration, selection, initial critics/archive, 4x distillation,
+online trajectory and final audit. Old root progress error/message strings are
+historical carryover, not a new failure. The completed initialization and
+single-agent capability results must not be presented as replicated evidence
+of FD superiority or a new sample-saving statistic.

@@ -27,7 +27,7 @@ ROW_KEYS = {"id", "frame_ref", "elapsed", "action", "requested_controls", "reque
             "compliance", "judgment", "timing", "fallback", "terminal", "truncated",
             "end_reason", "bonus", "arrival", "receipt", "instruction", "geometric_reason",
             "execution_segments", "instruction_ids_seen", "generated_at", "inference_finished_at_s",
-            "observed_controls"}
+            "observed_controls", "guidance_decision", "instruction_ids_seen"}
 
 
 def _plain(value):
@@ -142,6 +142,21 @@ def _event_time(event):
 
 def _guidance_at(episode, row, at):
     """Resolve status events back to their exact original instruction text."""
+    if episode.get("protocol", {}).get("guidance_clock") == "per_action":
+        delivery = row.get("guidance_decision", {})
+        ids = set(row.get("instruction_ids_seen", []))
+        original = next((e for e in _timeline(episode)
+                         if e.get("kind") == "instruction" and e.get("event_id") in ids), {})
+        audit = episode.get("coaching_audits", {}).get(original.get("event_id"), {})
+        if not original:
+            return {"text": "No corrective guidance" if delivery else "Startup / fallback action",
+                    "status": "abstained" if delivery.get("enabled") else "unavailable",
+                    "reason": "guidance applies to the executed action shown below"}
+        issued = original.get("available_at")
+        receipt = row.get("receipt", {})
+        return {**original, "issued_at_s": issued, "available_at_s": issued,
+                "status": "executing" if receipt.get("received_at_s", at) <= at else "pending execution",
+                "reason": audit.get("reason")}
     instructions, current = {}, None
     for event in _timeline(episode):
         available = _event_time(event)
@@ -348,6 +363,11 @@ def subtitle_lines(episode, row, at, *, condition, phase, checkpoint, selection)
              f"Guidance issued={_format(issued)}s | available={_format(available)}s | status={status}",
              "Exact delivered guidance: " + str(text), "Geometric reason: " + _format(reason),
              "Requested: " + _format(requested), "Executed calibrated controls: " + _format(executed)]
+    if episode.get("protocol", {}).get("guidance_clock") == "per_action":
+        delivery = row.get("guidance_decision", {})
+        lines.insert(3, "Executed action's decision: " + str(delivery.get("decision_id", "startup/fallback"))
+                     + " | gate=" + str(delivery.get("enabled", "unavailable"))
+                     + " | p=" + _format(delivery.get("probability")))
     expiry = sum(s["end_time"] - s["start_time"] for s in row.get("execution_segments", []) if s["source"] == "expiry_neutral")
     if expiry:
         lines.append(f"Backend command-expiry neutral time in this interval: {expiry:.3f}s")
