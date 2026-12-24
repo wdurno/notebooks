@@ -10898,3 +10898,1569 @@ online trajectory and final audit. Old root progress error/message strings are
 historical carryover, not a new failure. The completed initialization and
 single-agent capability results must not be presented as replicated evidence
 of FD superiority or a new sample-saving statistic.
+
+## Phase 3 Fix 11: STM Shape And Retention-Calibrated Learning (Proposed, 2026-12-05)
+
+**Status: planning only.** Astra authors this amendment; Sol owns implementation,
+profiling, calibration, execution and closeout after a later execution request.
+The working expectation is **18--21 additional active hours**, with a range
+of **15--23.5 hours** to refine after profiling and a **proposed 24-hour ceiling**.
+This does not restart Fix 10, authorize execution now, or include physical
+robot operation. Preserve all earlier plan sections, artifacts and results.
+
+### 1. Motivation And Scientific Question
+
+The objective remains continual learning with limited new observations and
+compute. Fix 10 made initialization substantially more credible, but did not
+establish efficient navigation learning. On its common 751 validation histories,
+the selected 1x, 2x and 4x fits had the following imitation quality:
+
+| Initialization | Unique training histories | Teacher KL | Action agreement | Direction-balanced steering RMSE |
+| --- | ---: | ---: | ---: | ---: |
+| 1x | 807 | .8741 | 67.1% | 19.5 degrees |
+| 2x | 1,615 | .3707 | 87.9% | 13.7 degrees |
+| 4x | 3,361 | .3002 | 91.2% | 12.3 degrees |
+
+These are selection-validation measurements, not untouched task evaluations.
+Only the 4x model received subsequent online training. Its eight-layout paired
+return changes were +5.494 for Initial A (95% interval -2.548 to +13.536) and
++0.183 for Final A (-12.331 to +12.697), with zero endpoint wins. Those intervals
+condition on one trained agent. They neither establish a reliable task gain
+nor identify the downstream effect of additional initialization data.
+
+Fix 10 inherited its online recipe and gave all actor/critic linear maps
+rank-one STM. Better initialization may need a different balance of temporary
+flexibility and preservation. Small head-only STM was useful in earlier
+controlled work, while flexible critics could help or destabilize Bellman
+learning here. Both possibilities deserve a direct comparison.
+
+The user considered freezing the initialized heads and adding new LTM LoRA.
+The agreed design instead **keeps the existing dense LTM head coordinates
+trainable**, preserving their initialized Fisher archive directly. Vary STM
+shape and calibrate its influence. No new LTM adapter chart is introduced.
+
+**Question:** from the same well-initialized model and retained-information
+summary, which STM placement and size gives the best category-A learning per
+new observation, at comparable Initial-A retention and acceptable compute?
+
+### 2. Conditions And Fixed Scope
+
+Existing LTM means the **4,193 actor/twin-critic head parameters**, including
+biases. It does not mean unfreezing Qwen, the visual/guidance projections, or the
+S128 LSTM. Those representations remain frozen and their features cacheable.
+Every condition uses replay and rank-64-plus-diagonal EWC.
+
+| ID | Reader label | STM placement | STM rank | STM parameters | Initial FD coefficient |
+| --- | --- | --- | ---: | ---: | ---: |
+| R | Replay/EWC | None | 0 | 0 | 0 |
+| A1 | Actor r1 FD | Actor only | 1 | 135 | Calibrated |
+| A2 | Actor r2 FD | Actor only | 2 | 270 | Calibrated |
+| H1 | All r1 FD | Actor and both critics | 1 | 455 | 12.142951965332031 |
+| H2 | All r2 FD | Actor and both critics | 2, capped at 1 for scalar outputs | 884 | Calibrated |
+
+The actor matrix is 7 by 128. Each critic has a 12 by 135 input map and
+a 1 by 12 output map. A rank-$r$ adapter contributes $r$ times the sum of the
+matrix dimensions; no new STM bias is added. Verify this inventory in code.
+LoRA rank is unrelated to EWC rank 64. H1 is the Fix 10 architecture.
+
+After development, select one FD condition F and add **F-off**, with exactly
+the same STM placement, rank, initial parameters and selected numerical recipe,
+but FD coefficient zero. Its STM remains trainable through the data objective.
+This is the matched FD ablation; R has no STM at all. Do not label either one
+simply "Replay" without this distinction. The notebook needs one concise
+sentence explaining that all learning conditions replay data.
+
+The first survey covers R, A1, A2, H1 and H2. Fresh assessment covers **R, F
+and F-off**, not another copy of the complete grid. F-off estimates removal of
+FD at the selected recipe, not the performance of an independently optimized
+FD-free method. The R-versus-F comparison estimates the calibrated complete
+treatment, including its different parameter count.
+
+Keep category A only, with the unchanged broad Initial-A layout distribution
+continuously contracting to Final A's guaranteed initial-path blocking.
+Preserve textures, steering, target placement, physical timing and episode
+deadline. Training guidance starts at probability .5 per action and tapers to
+zero on the existing acquisition clock, reaching zero at nominal interval 768.
+Do not shorten or accelerate this curriculum to fit more configurations.
+Evaluations have neither guidance nor exploration.
+
+Keep the signed-square task reward and its divide-by-ten learning encoding,
+frozen six-example Qwen evaluator, probability-weighted controls, AWAC/TD
+likelihood, and actor/critic variances 16/16. Default recipe: replay capacity
+256, batch 64 plus current, four replay rounds, three inner steps, learning
+rate .001, temperature 1, exploration SD 2, target rate .05, ridge ratio .1,
+pi .025, FD step .01, four integration draws and log-weight bound 5.
+Only the bounded numerical/regularization calibration below may change these
+defaults. No B, new initialization collection, representation tuning, EWC-rank
+sweep, LFU, adaptive pi, reward redesign or replay-capacity factorial.
+
+### 3. Initialization Reuse And Numerical Contract
+
+Use the sealed source
+`cache/numerical_experiment/picar/phase3/alignment-coverage-fix10-v2`.
+Verify and record completion manifests, payload hashes, source identities,
+model revision, feature/prompt contract and these pre-online units:
+
+| Unit | Reused content |
+| --- | --- |
+| `selection-048588f4c49b` | Accepted 4x projections, S128 recurrent model and actor |
+| `initial_fit-024b721f3274` | Actor-preserving initialized twin critics |
+| `initial_archive-3c4c79b7bd2f` | Initial LTM anchor, target/moment state and rank-64 Fisher |
+
+Reuse the selected epoch-65 model, not the best-steering diagnostic checkpoint
+or the final online agent. Keep all 3,361 initialization training histories
+equally represented in the initial archive. No initial pi decay, validation
+insertion, repeat counting of optimization exposures, or new critic refit.
+Report initialization cost separately from incremental online costs.
+
+Restore LTM, target and optimizer state **by parameter name and shape**, not
+by old flattened offsets: STM removal/resizing changes those offsets. Preserve
+the same LTM coordinate order for the anchor, full diagonal and correlated
+factor. Create neutral STM with random A and zero B; never zero both factors.
+Reuse H1's original STM initialization. For shared modules, use the same
+rank-one factors across conditions; rank two appends separately seeded rows/
+columns with zero output. Keep the same adapter scaling convention, record it,
+and seed by module/bank rather than by parameter iteration order.
+
+At zero STM output the complete conditional model, its LTM derivatives and
+its LTM Fisher block are unchanged. Thus the **same initial LTM archive is
+valid for every condition**. Verify this on fixed training records using
+identical model-label draws. Changing STM shape does not justify replacing
+the initial archive with zeros, a diagonal approximation, or a smaller sample.
+If a reuse check fails, investigate mapping/likelihood/state differences; do
+not silently weaken the initial-information requirement.
+
+For an adapted head, retain
+
+$$
+y=W_Lx+b_L+B_SA_Sx.
+$$
+
+The EWC term remains in the established LTM chart,
+
+$$
+R_{\mathrm{EWC}}(\theta_L)
+=\frac{\omega}{2}(\theta_L-a)^T\widehat{\mathcal I}_L(\theta_L-a),
+\qquad \omega=\frac{1-\pi}{\pi},\quad \pi=.025.
+$$
+
+Retain the corrected implicit EWC solve and float64 thin-QR/core-SVD archive
+compressor. Keep anchors, archive and detached conditional targets/weights
+fixed within each three-step local fit. Recenter only after an accepted fit;
+admit each observation to the archive exactly once, on replay eviction.
+An initially zero explicit EWC gradient must not remove the Fisher from the
+implicit solve. Track its effect on the proposed step as well as post-step
+penalty; a zero first-step penalty alone is not evidence of unused EWC.
+
+For STM dimension $d_S>0$, preserve the existing age-weighted symmetric FD
+penalty, with $\theta^\pm$ displaced only in STM:
+
+$$
+P_{\mathrm{FD}}=
+\frac{\lambda}{|\mathcal B|\epsilon^2d_S}
+\sum_{i\in\mathcal B} w_i^2
+\frac{
+D_{\mathrm{KL}}(p_{\theta^+,i}\Vert p_{\theta^-,i})
++D_{\mathrm{KL}}(p_{\theta^-,i}\Vert p_{\theta^+,i})
+}{2},
+\qquad
+\theta^\pm=\theta\pm\frac{\epsilon}{2}u_S.
+$$
+
+Here $u_S$ contains the existing random signs, $\epsilon=.01$, and
+$w_i=\min(1,\max(0,(n-n_i-1)/C))$ is the existing acquisition-age weight,
+with arrival index $n_i$ and replay capacity $C=256$. Each $p_{\theta,i}$ is
+the conditional model at record $i$'s inputs and detached reference design,
+held common within the comparison. Integrate
+over the same working likelihood used by the NLL/Fisher; numerical draws are
+not new observations. Report $\lambda$, $d_S$, weighted/unweighted penalty and
+gradient norms by LTM/STM block. For R, bypass the FD branch entirely: no
+division by zero and no trainable dummy STM parameters.
+
+**Actor-only nuance:** with frozen features, additive actor heads, fixed
+conditional variances and detached design, actor-only perturbations can give
+FD no direct LTM gradient. The critic conditional distributions are identical
+at a common action in that KL comparison. This is a legitimate condition:
+FD can constrain STM and thereby change how the shared data objective fits
+LTM, without directly forcing a transfer gradient. Test this property and
+report it; do not reinterpret a predicted zero gradient as a software failure
+or claim that successful returns prove information transfer. All-head STM
+can have different coupling through nonlinear critics.
+
+### 4. Implementation, Resource Probe And Cached Calibration: 11A--11B
+
+Implement a separate runner, provisionally
+`numerical_experiment.picar_stm_shape`, and a new immutable root,
+`cache/numerical_experiment/picar/phase3/stm-shape-fix11-v1`.
+Reuse existing feature, likelihood, archive, simulator and reporting helpers.
+Keep the old scientific producers runnable; do not modify their sealed runs
+or silently reinterpret their schemas to support variable STM shapes.
+
+Before long work, establish:
+
+- Exact named LTM/state restoration; identical initial predictions, mapped
+  controls and LTM Fisher factors across conditions; expected parameter counts.
+- H1 agreement with the source on representative fits/retirements with restored
+  RNGs; finite three-step R/A1/A2/H1/H2 fits and nontrivial EWC solve influence.
+- FD gradients against finite differences, the actor-only property above,
+  frozen conditional designs, and F/F-off parity when lambda is zero.
+- No transformer/recurrent gradients; instruction-sensitive cache identity;
+  equal initial weighting and once-only retirement; paired RNG isolation.
+- Tiny CPU end-to-end and interrupted/resumed equivalence checks, immutable
+  collision handling, and artifact-only partial/complete reporting.
+
+Profile complete fits, factor generation/compression, feature inference,
+reward scoring, recording and checkpointing. Report median/p90 latency and
+end-to-end seconds per acquisition early in the notebook. Fix 10's online unit
+took 5,356 seconds (1.49 h), of which recorded head fitting took only 33 seconds.
+Collection, scoring and evaluation dominate; fewer STM parameters need not
+yield proportionate end-to-end savings. Verify throughput rather than copying
+the initialization-heavy 27.83-hour campaign forecast.
+
+Use source **training** records and disposable learners for bounded numerical
+calibration. No initialization-validation or assessment outcomes select
+settings. Include several accepted updates before measuring FD influence;
+zero-output initialization alone is not representative. Start at the inherited
+learning rate and allow a shared check of .0003, .001 and .003 only if needed
+for under-solving, instability or excessive policy movement. Keep one common
+rate across shapes; log the diagnosis and selection rule.
+
+For H1, retain $\lambda_0=12.142951965332031$ as the reference. For each other FD
+shape, examine $\lambda\in\lambda_0\{1/4,1,4\}$ on the same ordered cached fits and
+record predictive KL, physical steering change, FD/data gradient ratios and
+accepted displacement. Choose the nearest numerically healthy influence to
+H1, using log-distance of median FD/data STM-gradient ratio, with ties favoring
+$\lambda_0$ and then smaller $\lambda$. A zero/near-zero denominator must be flagged,
+not converted into a huge coefficient. If the reference is uninformative,
+retain $\lambda_0$ provisionally and report why. This calibrates numerical scale,
+not navigation quality or equal physical effects across different placements.
+Freeze these provisional recipes before online development.
+
+### 5. Complete Development Survey And Retention Calibration: 11C
+
+Run **one complete 1,024-acquisition development trajectory per condition**,
+finishing the last natural episode. Recommended order is R, H1, A1, A2, H2.
+Use a new named development seed namespace disjoint from Fixes 5--10 and
+fresh assessment. Each starts from the common pre-online snapshot with an
+empty online replay and reset curriculum/guidance clocks. Do not carry trained
+endpoints from one configuration into another.
+
+Pair exogenous layout streams, guidance availability, exploration draws and
+evaluation layouts wherever possible. RL actions change visited states,
+episode lengths and subsequent rewards: paired seeds do not mean identical
+realized training observations. Key random streams explicitly by their
+meaningful clocks; new adapter/FD draws must not shift environment RNGs.
+
+Evaluate unassisted Initial A and Final A at nominal acquisitions
+0, 256, 512, 768 and 1,024, recording the actual episode-boundary acquisition
+counts. Use four common layouts per environment throughout and eight at the
+endpoint. All conditions have identical baseline predictions, so a verified
+common baseline panel may be reused as one shared measurement. Expand that
+baseline to eight for endpoint comparisons. Never connect four-layout and
+eight-layout means into the same trajectory.
+
+Use the eight-layout **development** Initial-A endpoint of R as the retention
+reference. The proposed practical matching band is **one raw task-return
+unit**:
+
+$$
+\left|J^{\mathrm{old}}_{m,\mathrm{end}}
+-J^{\mathrm{old}}_{R,\mathrm{end}}\right|\le1.
+$$
+
+Here $J^{\mathrm{old}}_{m,\mathrm{end}}$ uses the eight-layout endpoint panel,
+distinct from the common-four curves below. This is a descriptive tolerance,
+not a confidence interval or equivalence test. Display the actual gaps and
+their layout variability; do not widen the band after observing outcomes.
+Also show retention throughout learning and relative to the frozen starting
+policy, so matching a poorly retaining control cannot hide deterioration.
+
+Reserve **at most one extra full development trajectory** for a targeted
+regularization correction to a promising shape. Start with the existing ridge
+ratio: .2 for worse retention, .05 for better retention accompanied by weaker
+acquisition, versus .1 initially. If recorded FD diagnostics instead identify
+the issue, try one adjacent FD-grid value while holding ridge fixed. Change
+one quantity at a time, record the hypothesis first, and restart from the
+common initialization. These are heuristics, not monotonicity guarantees.
+Do not introduce another EWC multiplier or change pi, archive rank, replay
+capacity or exploration in this correction.
+
+Select F among retention-matched valid FD candidates by highest Final-A
+budget-averaged return, defined below. Within .25 raw-return units, prefer fewer
+STM parameters, then lower measured end-to-end cost. If none matches, choose
+the smallest absolute retention gap, then the same return/tie criteria, and
+label the later comparison an unmatched trade-off. Lack of a positive lead
+does not automatically cancel fresh assessment. Preserve every candidate;
+material numerical failures are repaired/versioned rather than ranked as
+scientific losses. Seal recipes, selection rationale, uncertainty limitations
+and fresh seed/layout identifiers before any fresh evaluation.
+
+### 6. Bounded Fresh Comparison: 11D
+
+Run R, selected F, and matched F-off on **two fresh online seeds** each:
+six full learning trajectories, all sharing the same 4x initialization.
+Balance condition execution order across seeds. Each gets 1,024 nominal
+unique acquisitions plus last-episode completion. Use the same five evaluation
+checkpoints, common-four longitudinal panels, and eight-layout pre/post panels
+per environment. Freeze all settings before this stage; assessment outcomes
+do not trigger new tuning, a new finalist or extra runs to obtain significance.
+
+The two seeds measure online-training variability conditional on one saved
+initialization; they are not two independently pretrained students. Publish
+each seed's paired contrasts and their descriptive mean. Layout-paired
+intervals describe evaluation uncertainty conditional on a trained agent.
+Do not pool frames, checkpoints or layouts as independent trained replicas,
+or promise agent-level significance from two seeds. Preserve inconclusive
+and negative results alongside any encouraging trajectory.
+
+R is the main sample-efficiency comparator. F versus F-off isolates the
+penalty at a common architecture/recipe. Fresh F/R settings may differ through
+the declared calibration, so their effect is that of the selected learning
+recipes, not a pure coefficient-held architecture intervention. Final-A
+performance is compared jointly with Initial-A retention, not hidden inside
+a combined A score. Fix 10's completed online result is historical context,
+not an extra matched replica.
+
+F-off is intentionally not retention-retuned: that would change more than the
+penalty. Display its retention gap explicitly. If removing FD changes retention,
+the contrast describes that joint effect and does not establish superiority
+at equal retention. Development matching likewise does not guarantee matched
+retention on the fresh seeds.
+
+### 7. Metrics And Interpretation
+
+Define $n$ as unique acquired online physical intervals, separately reporting
+optimizer-eligible transitions, episodes, replay visits and retirements.
+Each observation is acquired once; repeated fitting and Bellman-target
+refreshes do not increase sample counts. Keep the shared 3,361 initialization
+training histories and their collection/compute cost visible separately.
+
+Let $J_m^e(n)$ be mean unassisted raw task return for method $m$ on the fixed
+common-four layout panel for environment $e$, evaluated at the actual checkpoint.
+Use a succinct, descriptive efficiency summary,
+
+$$
+\overline J_m^e(N)=\frac{1}{N}\int_0^N J_m^e(n)\,dn,\qquad N=1024.
+$$
+
+Compute trapezoidal areas from actual acquisition counts, interpolating the
+last episode-boundary segment to $N$ without extrapolation. The reader-facing
+meaning is **average task performance while spending the same new-data
+budget; higher is better**. Report paired differences versus R separately for
+Initial A and Final A. This measures budget-averaged learning quality, not a
+percentage of observations saved. Include baseline-relative gain so the
+frozen initialized policy remains an explicit reference.
+
+Report terminal return, paired pre/post return, success/collision/deadline
+counts, steering/yaw and guidance use alongside these areas. With scarce
+successes, keep return informative without mistaking surrogate loss reduction
+for successful navigation. Save training and held-out conditional NLL and TD
+components with detached-target/reference provenance; changing references mean
+these are not automatically a common fixed-target predictive-risk comparison.
+
+Record end-to-end time, inference/scoring/fitting/archive/write time, peak
+VRAM/RAM, eligible transitions and optimizer exposures per acquisition.
+Report the compute ratio to R at the same nominal acquisition budget.
+Initialization amortization must not conceal its original cost.
+
+Record replay age/saturation, visits, FD gradients by block, EWC step influence,
+post-step penalty, target/weight ranges, Fisher spectrum and actor/critic
+allocation, compressor residuals/fallbacks, and adapter effective-weight norms.
+Inspect whether a shape changes retention, steering strength, critic quality
+or numerical stability; raw FD magnitudes alone are not comparable influence.
+
+Only add an **exploratory samples-to-equal-return** estimate if curves support
+overlapping, sufficiently stable attainment with an appropriate retention
+comparison. Select any target/model using development data, show fits against
+fresh observed trajectories, and report nonattainment rather than extrapolate.
+There is no required S statistic or forced linear trend. The primary complete
+result remains the return-versus-observations comparison with compute and
+retention, even if sample equivalence is unidentifiable.
+
+### 8. Concise Live Notebook And Recordings
+
+Append **Phase 3 Fix 11: STM Shape And Retention-Calibrated Learning** at the
+bottom of `plan19_results.ipynb`. Preserve chronological sections and Fix 10's
+conclusion. Lead with the motivation, five-row settings table, a small
+frozen-representation -> dense-LTM-plus-STM-heads diagram, and a simple
+Initial-A -> continuous deformation -> Final-A curriculum diagram.
+
+Near the section top show completed/planned development and fresh trajectories,
+current stage, current acquisitions, charged time, remaining forecast, ceiling
+and latest refresh. Refresh after sealed units and about every ten minutes.
+Show missing work as pending, not zero. Display early timing results before
+the long survey; reporting failure must be visible and must not silently
+discard a completed scientific unit.
+
+Keep the main story to a small number of readable figures/tables:
+
+- Development return curves in separate Initial-A/Final-A panels; a compact
+  retention-versus-learning scatter identifying calibrated candidates.
+- Fresh return trajectories, paired effects and budget-averaged return table
+  with parameter counts and compute ratios; consistent condition colors.
+- A small numerical-health panel for EWC influence, FD gradients and replay
+  age; spectrum/allocation plots instead of JSON or arrays in table cells.
+- A conclusion stating the chosen configuration, applied evidence,
+  uncertainty, retention trade-offs and whether actual sample savings can
+  be estimated. Distinguish parameter capacity from FD's incremental effect.
+
+Link synchronized original camera/top-down videos with exact delivered
+guidance, controls and timing. Use a collapsed hierarchy:
+condition -> development/fresh seed -> training/unassisted evaluation ->
+initial/medium/final difficulty -> success/failure. Include up to three
+available clips per group, a few preselected clips, and useful left/right
+training corrections. Empty outcome groups say no recorded examples;
+do not acquire extra episodes to populate the gallery. Put the gallery beside
+the behavioral plots, not in an enormous expanded recording list.
+
+Machine detail belongs in linked artifacts. The notebook must remain
+artifact-only, compact and bounded; it never trains, scores new images,
+downloads models, repairs checkpoints or replays the full historical journal.
+
+### 9. Runtime, Autonomy And Interruption Recovery: 11E
+
+| Stage | Additional active hours | Deliverable |
+| --- | ---: | --- |
+| 11A: implementation, reuse and acceptance | 1--2 | Tested five-shape learner and resumable runner |
+| 11B: resource and cached numerical calibration | .5--1 | Timings, provisional coefficients and revised forecast |
+| 11C: five complete development trajectories | 5.5--8 | Shape comparison and selection evidence |
+| 11C: optional one targeted correction | 0--1.5 | Recorded retention/FD correction |
+| 11D: six fresh assessment trajectories | 7.5--10 | Two paired seeds for R/F/F-off |
+| 11E: final audit and reporting | .5--1 | Sealed results and concise conclusion |
+| **Total** | **15--23.5** | **Working expectation 18--21; proposed ceiling 24** |
+
+These are forecasts, not guaranteed durations; initialization is reused, not
+charged as another 27.83 hours. At the early pilot and after the first full
+development path, update the estimate using actual end-to-end throughput,
+including scoring, evaluation and writes. Count new implementation/testing
+support and failed attempts once; exclude node borrowing and human discussion.
+Reserve **ten hours for fresh assessment and one hour for closeout**.
+
+Sol may correct software/numerical defects, improve serialization/reporting
+without changing evidence, choose the declared calibration values, and proceed
+with the best valid candidate despite weak outcomes. Record material changes
+and affected versions in the notebook. Do not wait for user interpretation
+between development and the already specified fresh assessment.
+
+If projected scope exceeds the ceiling, omit the optional corrective rerun
+first. Do not silently drop one of the five shape conditions, change the task,
+truncate a learner's curriculum or select based on partial fresh returns.
+Before starting fresh work, Sol may declare a reduced **one complete paired
+seed across R/F/F-off** scope if two seeds no longer fit; document the forecast
+and loss of replication before observing fresh outcomes. Preserve any later
+incomplete seed as incomplete. Ask for an extension only when even this
+bounded scope cannot fit or the scientific contract requires a substantive
+change; publish the best valid completed evidence and a resumable remainder.
+
+Implement `--resume`, status, report, and graceful-stop operations, with a
+detached tmux launch supported when requested. A completed resume verifies/
+skips completed units. Persist named RNGs, simulator/episode state, guidance
+decisions, action deadlines, pending rewards, feature references, replay and
+retirement IDs, optimizer/target/anchor/Fisher state, configuration selection,
+evaluation cursors and the cumulative ledger. Atomic transactions must avoid
+double scoring/admission/retirement after an unannounced interruption.
+
+Preserve the initialized source read-only. Check and cache bounded manifest/
+payload validation rather than repeatedly replaying every old transaction.
+Keep large observations/features content-addressed and checkpoints separate
+from metric tables; do not serialize an ever-growing episode/record list at
+every physical interval, the documented Fix 10 performance debt. Test recovery
+equivalence before relying on a serialization change.
+
+Retain the **500 GB strict artifact ceiling**, target at most **40 GB new
+artifacts**, and check free space before large writes. Reuse large source
+assets rather than duplicate them. Preserve selected initialization, all
+completed trajectory endpoints, useful recorded episodes and provenance;
+prune only superseded incomplete recovery payloads through the existing
+verified policy. External storage paths are runtime arguments, not personal
+paths committed to source. Normal model loading still supports a pinned
+project-cache download or an explicit offline reuse path.
+
+The final audit checks condition identities/counts, shared initial predictions
+and archive, train/development/assessment separation, unique acquisition and
+retirement counts, pairing/denominators, resume integrity, storage/compute
+ledgers, and reader reproducibility. Leave `mathematical_overview.ipynb`
+unchanged. This planning amendment itself runs no experimental work.
+
+### 10. Execution Authorization (2026-12-05)
+
+The user authorized Sol to implement and execute Fix 11, with parallel Sol
+agents, under the proposed **24-hour total active ceiling**. The preceding
+planning-only status records the original drafting stage; this entry advances
+the work to execution. Sol owns acceptance, bounded development calibration,
+selection, fresh assessment, live reporting and closeout as specified above.
+The completed Fix 10 artifacts remain immutable.
+
+### 11. Acceptance And Resource Pilot (2026-12-05)
+
+Five-shape initialization restoration verified the 4,193 unchanged LTM
+coordinates, expected STM counts, initial predictions/derivatives within
+dtype-aware tolerances, and identical copied initial Fisher diagonals. H1
+preserves the source's update arithmetic and numerical RNG sequence exactly.
+Compact checkpoint tests exercise failures before/after blob and pointer
+publication; reporting remains artifact-only. The initial integrated suite
+passed 131 tests.
+
+The separately preserved V1 resource-only pilot measured warm frozen feature
+inference about .26s, Qwen image scoring about 1.41s, complete head fits
+.010--.045s, and retirement .010--.012s, with 6.95 GB peak allocated GPU memory.
+Cached calibration admitted all shapes without numerical failure and selected
+FD strengths A1=3.035738, A2/H1=12.142952 and H2=48.571808. These diagnose
+numerical influence, not navigation performance; no assessment chose them.
+
+Before online learning, final review found an operational resumption edge:
+an already-admitted optional correction could be omitted from the in-memory
+development list when resumed after its original budget-admission threshold.
+The V2 producer fixes this and adds a regression test. Its canonical root is
+`cache/numerical_experiment/picar/phase3/stm-shape-fix11-v2`. Preserve the V1
+pilot and charge its actual work once through V2's cumulative support ledger.
+No online data was collected in V1, and no learning equation, task or condition
+changed. V2 repeats acceptance and the small calibration/profile before the
+full development and fresh survey. The 24-hour total ceiling remains in force.
+
+V2's complete software acceptance passed **137 tests**. The five preparation/
+shared-baseline units sealed, and the R development path began online fitting.
+Early updates have finite likelihood diagnostics and nonzero EWC step influence.
+Both detached workers and the bounded report reader are healthy; this is
+execution verification, not evidence of comparative learning effectiveness.
+
+## Phase 3 Fix 12: Reliable Action Delivery And Renewed Learning Comparison (Proposed, 2026-12-07)
+
+**Status: planning only.** Astra authors this amendment; Sol implements,
+profiles, executes and closes it after a later execution request. Working
+expectation: **18--22 additional active hours**; the provisional full-scope
+range is **16--26.5 hours**, with a **proposed 24-hour ceiling** and a declared
+one-paired-seed fallback if two will not fit. The timing repair must produce
+an early revised forecast. No experiment is launched by this amendment.
+
+### 1. Motivation: A Stalled Robot Is Not Necessarily A Learned Stop
+
+The goal remains useful continual learning per new observation and unit of
+compute. The user inspected Fix 11 recordings and repeatedly saw the robot
+stop beside the blue barrier, accompanied by the overlay "Exact delivered
+guidance: Startup / fallback action". This reasonably suggested that coaching
+was teaching the student to wait rather than complete the route to the ball.
+
+Inspection found a substantial execution defect and a misleading display.
+That phrase is produced by `picar_coaching/video.py`; it is not an instruction
+sent to either model. `picar/control.py` commands neutral drive when inference
+is pending or its result missed the action deadline. In one saved F-off
+episode, forward policy commands were followed by repeated `inference_pending`
+and `inference_expired` stops. Its evaluation had no corrective guidance.
+
+The initial artifact review covered 60 saved Fix 11 evaluation videos, 20 per
+condition across two online seeds and several checkpoints:
+
+| Condition | Non-startup fallback intervals / non-startup intervals | Fraction |
+| --- | ---: | ---: |
+| R | 274 / 387 | 70.8% |
+| H2 | 285 / 398 | 71.6% |
+| F-off | 312 / 417 | 74.8% |
+
+These selected recordings are diagnostic evidence, not an unbiased estimate
+for the full campaign. In the inspected training and evaluation recordings,
+typical completed inference time rose from about .32 seconds early in the
+episode to 1.03--1.05 seconds later, against a one-second deadline. Across the
+54 inspected training videos, only three of 328 issued cues said to stop;
+their recorded reason was predicted contact before command arrival. Issuing
+a cue does not prove that a corresponding model action was accepted.
+
+The four-frame sliding history is a leading explanation for the latency jump.
+`CoverageEncoder.forward` evaluates history prefixes; moving the window can
+change contextual inputs and defeat prefix-cache reuse. Warm or initial-frame
+timing did not establish sustained full-history readiness. Measure the actual
+cause rather than treating this explanation as already proved.
+
+The old results remain observations of the complete system that actually ran.
+They do not cleanly establish poor spatial reasoning, learned waiting, or the
+relative value of FD under reliable action delivery. Automatic stops are
+excluded as imitation actions, but their rewards and downstream states still
+affect RL experience. Equal exposure to a defective runtime does not cancel
+the problem: latency, visited states and useful actions can differ by policy.
+
+**Questions:** can we restore timely, faithful action delivery; how much of
+the apparent navigation failure disappears with weights held fixed; and which
+STM/FD configuration learns best once the system can execute its decisions?
+Actual coaching quality remains an independent question to audit.
+
+Fix 11 is now completed and sealed at about **15.808 active hours**, including
+all five development and six fresh learning trajectories. Earlier running
+handoff entries are historical. Preserve those results and their producers;
+this repair uses a new version and does not resume or rewrite Fix 11.
+
+### 2. Scope And Order
+
+Use this sequence, with the same diagram near the new notebook section's top:
+
+```text
+Saved action/reward audit -> faithful runtime repair -> sustained timing check
+                                                        |
+                          existing weights, new evaluation (no learning)
+                                                        |
+                    renewed development selection -> fresh paired learning
+```
+
+Keep category A's existing continuous curriculum, target and barrier laws,
+textures, steering, 320x240 observations, one-second action period and
+20-second episode deadline. Keep the signed-square task reward, learning
+encoding, frozen six-example Qwen scorer and probability-weighted controls.
+No category B, new reward design, LFUs, adaptive pi or replay-capacity survey.
+
+Keep the accepted Fix 10 4x initialization, S128 representation, 4,193 dense
+trainable LTM head coordinates and rank-64-plus-diagonal EWC. The existing
+heads-only AWAC/TD recipe, frozen conditional likelihood within each local
+fit, three-step implicit EWC solve, pi=.025, replay capacity 256, batch 64 plus
+current and four replay rounds remain as specified in Fix 11. Initial Fisher
+weighting remains uniform over all 3,361 initialization training histories;
+archive admission remains exactly once on eviction. The online recipe does
+not expand to the transformer, projections or recurrent weights.
+
+Training advice starts at probability .5 per decision through acquisition
+128, follows the existing smooth taper to zero at acquisition 768, and stays
+off thereafter. Evaluations have no guidance, exploration or learning. Count
+unique physical acquisitions, eligible decisions and replay visits separately.
+
+Default to reusing the verified initialization, not assuming a full redo is
+necessary. A material defect in its labels, feature contract or archived
+likelihood requires an explicit initialization-repair decision before a large
+learning survey. Low return alone is not evidence that the initialization
+artifacts are mathematically invalid.
+
+### 3. Saved Evidence And Attribution: 12A
+
+Build a bounded artifact-only audit over the saved episode/metric summaries,
+expanding beyond the selected videos where feasible. Include stationary
+teacher collection, development and assessment as distinct groups. Record
+the included episode IDs, selection rule, manifests and denominators.
+
+Separate: startup neutral; waiting for inference; discarded late prediction;
+command expiry; other backend safety intervention; actual policy stop; actual
+coach stop; and ordinary moving policy commands. Keep wall-clock inference
+latency separate from simulator time and command-execution duration. Do not
+add overlapping pending/expired events as though they were distinct jobs.
+
+Report by elapsed episode time, history length and environment, with condition
+and learning checkpoint available for drill-down. Match an issued cue to the
+inference job that saw it, its acceptance/discard status and actual executed
+control. In particular, absence of an accepted policy decision must not be
+interpreted as a learned decision to stop. Verify fallback intervals remain
+physical observations without fabricated actor targets, and that their reward
+and discount contributions are retained in the existing decision transitions.
+
+Publish two concise plots early: inference latency against elapsed episode
+time with the deadline marked, and time spent moving/policy-stopped/runtime-
+stopped. Put detailed event traces in linked artifacts. This audit does not
+infer geometric correctness merely from the text of an issued cue.
+
+### 4. Faithful Runtime And Display Repair: 12B
+
+Implement a separately versioned runner, provisionally
+`numerical_experiment.picar_action_delivery`, with root
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v1`.
+Reuse existing scientific components without changing their historical
+behavior. New runtime/cache behavior must be explicit and versioned; retain
+the legacy path for frozen-input comparisons and old-run reproducibility.
+
+Instrument the entire capture -> coaching -> preprocessing -> feature
+inference -> student -> dispatch -> acceptance path. Also measure cache hits,
+backbone passes, lock/queue waits, simulator RPCs, journal/report interference,
+scoring and fitting. A fast isolated head call is not the action latency.
+
+Prefer optimizations that preserve the conditional model exactly:
+
+- Batch independent prefix prefills where supported, with correct padding,
+  positions and per-prefix final-token extraction; share identical vision work
+  only through an equivalent supported computation.
+- Cache by complete causal input and frozen-model identity. An old image's
+  language feature can change when its action/instruction context changes;
+  image identity alone cannot validate contextual-feature reuse.
+- Remove measured redundant preprocessing, hashing, copying or serialization,
+  and keep bounded reporting/journal work outside the control-critical path.
+- Warm model kernels on development inputs before episodes and give action
+  inference scheduling priority over deferrable work. Preserve the common
+  startup convention and all actual episode time thereafter.
+
+For fixed histories compare legacy and repaired processed inputs, visual and
+language features, LSTM outputs, actor logits, critic predictions and mapped
+controls with stated dtype-aware tolerances. Cover histories of lengths 1--4,
+several window shifts, left/right/expired/no advice, camera changes and cold
+versus warm caches. Use initialized and trained checkpoints. Compare offline
+and online feature extraction; record maximum discrepancies, not just means.
+Retain the existing LSTM's reconstruction from zero for each four-frame window.
+
+Do not silently shorten context, change prompts/resolution/precision, retain
+recurrent state across windows, reuse stale contextual embeddings, or accept
+arbitrarily old commands to pass the timing check. Those change the behavior
+being evaluated and need a documented alternative with initialization/Fisher
+compatibility assessed. Keep the independent physical clock, command expiry
+and safety stops. Lengthening the action period or freezing physics while
+thinking is not part of the primary repaired experiment.
+
+**Sustained readiness:** exercise at least 24 complete development episodes
+spanning Initial/Medium/Final A, both barrier sides, varying target bearings,
+guidance on/off and normal scoring/checkpoint activity. Include long-lived
+four-frame histories, not only episodes that terminate during warmup. A saved
+input replay stress test can cover long histories when live episodes end
+early; it supplements rather than replaces the live clock test. Use the
+teacher path as well if new teacher collection is contemplated.
+
+Target p95 full decision service <=.8 seconds, p99 below the one-second
+deadline, at most 1% non-startup fallback intervals, and no run of three
+consecutive timing fallbacks. Report sample counts, maxima, longest streaks
+and per-environment/condition values; these are engineering acceptance targets,
+not population guarantees. Inspect at least one full video on each barrier
+side showing a policy's accepted commands through the difficult portion.
+Successful navigation is not required to pass runtime readiness.
+
+Sol may iterate on the implementation within the budget. If the primary
+contract cannot meet readiness, seal the diagnostic result and propose the
+smallest measured alternative before expensive learning. During subsequent
+runs, a sustained >5% miss rate over 200 non-startup intervals or three
+consecutive timing fallbacks triggers a checkpoint and engineering review.
+Preserve the affected path; after a material runtime change, start its
+comparative trajectory under a new version rather than silently joining
+different runtime regimes into one learning curve.
+
+**Recording repair:** use separate lines for `Coach instruction`, `Policy
+command`, and `Executed control / runtime status`. Say `No current guidance`
+when appropriate. Show discarded/pending prediction, its age and exact stop
+reason explicitly; never place a runtime placeholder under delivered advice.
+Align instruction IDs and execution receipts causally, including guidance
+that was issued but never acted on. Generate corrected historical overlays
+only into new derived artifacts with original camera/state hashes preserved.
+Do not regenerate videos during notebook rendering or overwrite original media.
+
+Tests cover full-window cache invalidation, advice expiry, batched numerical
+parity, late/stale/out-of-order jobs, preserved watchdog behavior, absence of
+imitation labels for forced stops, and interruption with an in-flight action.
+Use injected clocks/delays for deterministic CPU tests and the bounded live
+GPU pilot for actual timing. Test that reports expose sustained failures.
+
+### 5. Coaching Audit And Frozen-Checkpoint Evaluation: 12C
+
+Audit the coach on both sides of the barrier, before/alongside/after passage,
+with off-center balls, wall proximity and recovery maneuvers. Check the actual
+inflated vehicle footprint and reachable route to the target. A point beside
+the barrier is a waypoint, not the objective. A safe stop needs a concrete
+hazard and a subsequent feasible recovery/replanning route; a repeated
+stop/replan cycle with an available safe passage is a defect. Conversely, do
+not force forward motion where geometry says that it will collide.
+
+Trace geometric proposals, text delivered, teacher/student interpretation and
+accepted physical controls separately. A diagnostic geometry-driven rollout
+may execute coach proposals to validate the coach; it supplies neither hidden
+student controls nor privileged reward/training features. If a coaching defect
+is demonstrated, Sol may make a focused, tested correction and record its
+before/after behavior before new collection. Freeze its version and schedule
+for every later comparative trajectory.
+
+Next, evaluate **existing weights without learning** using the repaired
+runtime: the common pre-online 4x initialization and all six Fix 11 fresh
+endpoints (R/H2/F-off, two online seeds). Use the original seed-specific eight
+Initial-A and eight Final-A endpoint layouts, including the same initial
+weights on each seed's panel: **128 episodes, seven distinct weight states**.
+All guidance remains off, so any new coach cannot influence this comparison.
+Do not choose the endpoint with the best historical return.
+
+Compare with the sealed original evaluations on those same layouts. Report
+return, success, collision, timeout, moving time, path progress and fallback
+time. Show per-checkpoint/layout differences and paired-layout uncertainty.
+Layout intervals condition on fixed trained weights; they are not uncertainty
+over newly trained agents. This measures the behavior change caused by runtime
+repair, including its changed closed-loop path, not new learning or samples
+saved. Old assessment layouts become diagnosis data; never use them as the
+new survey's untouched assessment panel.
+
+Verify inference leaves model, optimizer, targets, archive, replay and training
+RNG state unchanged. Any feature-semantic change breaks a pure runtime
+comparison and must be identified before running this stage. Do not reuse the
+old initial Fisher with a changed conditional representation by assumption.
+
+The audit decides whether a full initialization repeat is justified. If inputs,
+predictions, archive coordinates and actor-target admission are correct, retain
+the accepted 4x initialization even if its navigation remains imperfect. If
+material label/feature corruption requires refitting, publish the evidence,
+reusable assets and a separately costed initialization branch; a repeat of the
+27.83-hour initialization campaign is not hidden inside this repair's ceiling.
+Weak task performance alone does not stop the valid learning comparison below.
+
+### 6. Renewed Development: Select The FD-Free Base First: 12D
+
+F-off previously inherited H2 from an FD-on survey. It was not independently
+selected as the best FD-free configuration. With reliable execution, make this
+selection explicit. This changes the selection question and should be stated
+in the notebook, rather than presenting Fix 12 as an exact Fix 11 replication.
+
+Run five development configurations from the same pre-online initialization:
+
+| ID | STM placement / rank | STM parameters | FD coefficient |
+| --- | --- | ---: | ---: |
+| R | No STM | 0 | 0 |
+| A1-off | Actor, rank 1 | 135 | 0 |
+| A2-off | Actor, rank 2 | 270 | 0 |
+| H1-off | Actor and both critics, rank 1 | 455 | 0 |
+| H2-off | Actor and both critics, rank 2; scalar critic outputs rank 1 | 884 | 0 |
+
+Every row has replay and the same rank-64 LTM EWC. FD-off STM is trainable
+through the data objective. Keep named LTM/Fisher/state restoration and
+neutral STM initialization checks from Fix 11; all five initial predictions
+must agree. Do not initialize from a trained Fix 11 endpoint.
+
+Each gets one full 1,024-acquisition development stream, completing its last
+natural episode, with unassisted panels at 0/256/512/768/1,024. Use common-four
+longitudinal layouts and eight-layout initial/final panels per environment.
+Preserve pairing of exogenous streams, with independent named seeds for
+layout, guidance availability, exploration and numerical probes. States and
+episode boundaries can diverge because policies differ.
+
+Choose the FD-free STM base O among A1-off/A2-off/H1-off/H2-off using Fix 11's
+same development retention band: absolute Initial-A endpoint gap from R <=1
+raw-return unit. Among eligible candidates maximize Final-A budget-averaged
+return; within .25 units prefer fewer STM parameters, then lower compute.
+If none matches, use the smallest absolute retention gap and clearly label
+the unmatched trade-off. Show all candidates, including those excluded for
+*better* retention by this two-sided matching convention. R remains a control
+even if it is the strongest candidate overall.
+
+Then develop **F: the selected O architecture with FD enabled**, from the same
+initial state, as a sixth complete development path. Use the existing
+training-only FD-gradient calibration: H1 coefficient 12.142951965332031 as
+the reference, and .25/1/4 times that coefficient for the selected shape,
+six cached fits per candidate with three discarded as warmup. Measure the
+reference influence again; the historical ~13.4% FD/data STM-gradient ratio
+is context, not an assumed constant or theoretically optimal target. Pick by
+influence matching, never by fresh assessment return.
+
+If F misses the development retention band and a numerical diagnostic supports
+a correction, permit one additional full development path at one adjacent
+FD coefficient. Record the direction and reason before running. Select using
+retention proximity followed by Final-A budget-averaged return. Keep every
+non-FD setting equal to O, so F versus O remains a penalty contrast. Do not
+retune ridge, learning rate or replay concurrently to manufacture a match.
+Retain an unmatched comparison transparently if this bounded adjustment fails.
+
+Seal R/O/F recipes, runtime/coach versions, selection rationale, new assessment
+seeds and panels before fresh work. Neither repaired evaluation of the old
+endpoints nor an encouraging fresh result may trigger a new candidate search.
+
+### 7. Fresh Learning Comparison: 12E
+
+Run R, O and F on **two new paired online seeds**, six complete trajectories.
+The same verified initialization is reused by all; these are online replicas
+conditional on that initialization. Reverse or balance condition order across
+seeds. Use the same acquisition budget, curriculum, guidance taper, evaluation
+checkpoints and panel denominators as development, with disjoint layout seeds.
+
+The primary comparison is learning quality versus new acquisitions at observed
+Initial-A retention. F versus O tests adding the calibrated FD penalty to a
+selected FD-free STM architecture; O versus R tests that selected STM recipe
+without FD. This is not a new search for the globally best FD-enabled shape.
+Report all three regardless of which wins. Development retention matching
+does not guarantee matched retention on the fresh seeds.
+
+If the measured full forecast exceeds the cap, omit the optional development
+correction first. Before opening fresh outcomes, Sol may reduce to **one
+complete paired R/O/F seed**; publish that allocation decision and its reason.
+Do not truncate curricula, drop a control or add the second seed because the
+first seed looks significant. If even one complete paired seed will not fit,
+seal the engineering/development results and request a costed extension.
+
+### 8. Metrics, Notebook And Videos
+
+Append a compact chronological **Phase 3 Fix 12: Reliable Action Delivery And
+Renewed Learning Comparison** section. Its opening must explain the misleading
+overlay, the timing failure, what changed, and the distinction between
+fixed-weight re-evaluation and new learning. Include the diagram above and
+the actual condition definitions. Preserve earlier results with a short
+cross-reference warning that Fix 12 diagnoses their execution limitations.
+
+Near the top show current stage, completed/planned episodes or trajectories,
+acquisitions within the active path, charged active hours, remaining forecast,
+ceiling, readiness status and latest refresh. Refresh after sealed units and
+about every ten minutes, including during implementation/readiness. Missing
+measurements stay pending rather than zero. Detailed manifests/arrays belong
+in artifacts, not visible notebook tables.
+
+Keep the main evidence to these concise groups:
+
+- Runtime: latency versus episode time with the deadline, and forced-stop
+  time separated from policy-stop/moving time. Show warmup and full history.
+- Existing weights: paired old/repaired return and execution-health plots,
+  explicitly labeled **no additional learning**.
+- Development: retention-versus-Final-A performance and a short selection table.
+- Fresh learning: Initial-A/Final-A return trajectories, training and held-out
+  conditional loss diagnostics, and a paired summary with actual denominators.
+
+Retain the budget-averaged return statistic from Fix 11,
+$\overline J_m^e(N)=N^{-1}\int_0^N J_m^e(n)\,dn$, using common-four panels
+and actual episode-boundary counts. Reader explanation: **average performance
+while spending the same new-data budget**. Report baseline-relative gains and
+compute cost. It is not a samples-saved percentage. Add sample equivalence
+only if the observed curves support it, with development-chosen analysis and
+explicit retention/nonattainment limits. Do not force an S statistic.
+
+Track unique physical intervals, accepted policy decisions, optimizer-eligible
+transitions, discarded predictions, replay visits/ages and retirements. Report
+return against physical acquisitions primarily and accepted decisions as a
+diagnostic: removing runtime stops changes useful experience per acquisition.
+Also report episode duration, contact/collision/timeout, steering, distance/path
+progress and advice acceptance. Privileged geometry is diagnostic only.
+Retain FD/EWC influence, Fisher spectrum, target/weight ranges and finite-update
+checks in a small expandable numerical-health panel.
+
+Place a visible **Recordings** gallery near the progress display, with a
+collapsed hierarchy: audit/frozen-checkpoint/new-learning -> condition -> seed
+-> training/unassisted evaluation -> Initial/Medium/Final difficulty ->
+learning checkpoint -> success/failure. Include **up to three available
+episodes per leaf**, with a deterministic preselected core and outcome-selected
+examples. Distinguish task difficulty from before/mid/after learning. Capture
+actual mid/final training episodes, left/right passage and issued-but-discarded
+guidance; do not let early examples consume every recording slot. Empty groups
+say no recorded examples; do not run extra episodes just to fill a gallery.
+Use synchronized original camera/top-down footage and corrected overlays.
+
+The conclusion must separate confirmed engineering defects, remaining coach
+or learning failures, and treatment evidence. Two online seeds do not establish
+population-level significance. Report layout-paired uncertainty conditional
+on agents and each online seed's contrast without pooling frames as replicas.
+
+### 9. Budget, Autonomy And Recovery: 12F
+
+| Stage | Additional active hours | Deliverable |
+| --- | ---: | --- |
+| 12A: artifact audit and reporting groundwork | 1--2 | Attributed stops and concise live diagnostics |
+| 12B: runtime repair, tests and sustained pilot | 1.5--3 | Faithful implementation and readiness evidence |
+| 12C: coach audit and 128 frozen-policy evaluations | 1--2.5 | Runtime effects separated from new learning |
+| 12D: six development paths, at most one correction | 6--9 | Independently selected O and calibrated F |
+| 12E: six fresh learning paths | 6--9 | Two paired R/O/F seeds |
+| 12F: final audit and reporting | .5--1 | Sealed results and reusable checkpoints |
+| **Full-scope forecast** | **16--26.5** | **Working expectation 18--22; proposed cap 24** |
+
+The full-range upper bound exceeds the proposed cap; the smaller fresh scope
+above is intentional, not permission to overrun. Reforecast after sustained
+readiness and the first complete new development path. Faster inference does
+not necessarily shorten the study proportionally: more accepted actions also
+create more eligible fitting/retirement work. Include image scoring, artifact
+writes, reporting, failed attempts and support work once; exclude node borrowing.
+Reserve one hour for closeout and admit fresh work only with a measured budget
+for the complete paired set. Ask for more time only with a concrete remaining
+scope and cost, not simply to chase a more favorable result.
+
+After execution authorization Sol may implement, profile, fix documented
+runtime/coach/numerical defects and choose within the specified development
+rules without repeated user check-ins. Poor scientific outcomes are publishable
+results, not readiness failures. A change to the likelihood, initialization
+contract, task, action cadence or available information requires an explicit
+amendment; record material software corrections and affected versions in the
+notebook. No new long initialization campaign is authorized implicitly.
+
+Provide `--resume`, status, report and graceful-stop operations, with optional
+tmux execution. Checkpoint accepted/pending/discarded jobs and command IDs,
+guidance ledger and RNGs, simulator state, observations, reward queues, replay,
+once-only retirement, learner/targets/Fisher, selection and cumulative budget.
+Reconstruct cache contents or restore them with verified identity; persist
+enough runtime provenance to interpret restart warmup. Report interrupted
+episodes explicitly; no reset/retry may silently become a fresh sample.
+
+Use bounded compact checkpoints and incremental summaries, not replay of the
+entire transaction journal at every report. A reporting exception must not
+lose scientific work. Verify resume at an in-flight prediction, retirement and
+evaluation boundary; compare logical state and exactly-once accounting with
+an uninterrupted deterministic run. Live wall-clock timing need not be bitwise
+identical, and that limitation must not be hidden by a physics pause.
+
+Retain the strict **500 GB artifact ceiling**, target <=40 GB new data, verify
+free space and reuse read-only source assets by verified references. Preserve
+initialization and all completed endpoints. Archive/backup paths remain CLI
+arguments; model loading retains pinned project-cache defaults with an explicit
+offline override. No personal absolute path becomes a runtime dependency.
+
+The final audit checks scientific/runtime versions, numerical parity,
+readiness and ongoing fallback health, paired seeds/panels, sample/retirement
+counts, selection independence, immutable sources, recovery and notebook links.
+Leave `mathematical_overview.ipynb` unchanged. This is a proposed new experiment,
+not a retroactive correction of Fix 11's measured outcomes.
+
+### 10. Execution Authorization (2026-12-07)
+
+The user authorized Sol to execute Fix 12, including parallel implementation
+agents, under the proposed **24-hour total active ceiling** and its declared
+scope-allocation rules. Implementation, artifact audit, sustained runtime
+readiness and renewed evaluation/learning may proceed autonomously as above.
+Preserve the completed Fix 10/11 artifacts and record measured timing and any
+material correction before starting the expensive learning survey.
+
+### 11. Implementation Probes (2026-12-07)
+
+Initial CUDA probes confirmed that sliding the four-frame window changes all
+four contextual inputs and removes the early-episode language-cache advantage.
+The first independent-prefix batching candidate remained near the deadline
+and changed quantized floating-point features. It is not the accepted runtime.
+
+The serial shared-vision candidate retains the original language-prefix
+arithmetic, computes each frozen image embedding once and reuses it without
+using image identity to validate language context. On twelve saved histories,
+its features matched the legacy producer bitwise. The problematic full-window
+calls fell from about 1.03--1.08 seconds to .77--.82 seconds. These preliminary
+measurements do not replace the full parity unit or sustained live readiness.
+
+A separate preserved CPU coach diagnostic completed all 24 preselected
+Initial/Medium/Final-A cases successfully, on both barrier sides, without
+stops/replans/collisions/timeouts. This validates that geometric diagnostic
+controller on this panel, not Qwen/student compliance or population success.
+No geometric correction is justified by these cases. The canonical campaign
+will retain its own sealed audit/provenance and the frozen-model evaluations.
+
+### 12. Preserved V1 Readiness Failure And V2 Repair (2026-12-07)
+
+V1 sealed software, saved-evidence, geometric-coach and 15-history/seven-weight-
+state parity units. All measured feature, actor, critic and control differences
+were zero. However, the first full live episode had 9/21 non-startup fallback
+intervals: language prefill cost continued to rise with later context, and
+snapshot quiescence could consume a completed prediction while preventing its
+successor from being submitted. V1 was checkpointed cleanly at about .405
+charged hours, with no online learning or new initialization collection.
+Preserve it at `cache/numerical_experiment/picar/phase3/action-delivery-fix12-v1`.
+
+V2 investigates concurrent independent, single-item language-prefix calls on
+separate CUDA streams under one outer role/model lease; it retains the same
+inputs, precision and unbatched arithmetic. This is distinct from the rejected
+batched-GEMM candidate and requires the same strict parity checks. Checkpoint
+capture now waits for in-flight inference before entering the brief quiescent
+capture under the control-cycle lock, allowing normal successor submission
+while waiting. A regression test covers that race. Live readiness is repeated
+under the new version before learning; passing saved-input parity alone is
+insufficient. The V2 root is
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v2`.
+
+Carry all V1/probe/implementation work once into V2's support ledger, not as an
+additional duplicate charge. The 24-hour total cap and scientific scope remain
+unchanged. No claim of a repaired live runtime precedes its measured acceptance.
+
+### 13. V3 Numerical Runtime Candidate (2026-12-07)
+
+Further probes rejected concurrent independent prefills: they retained the
+same outputs but did not provide useful timing margin. Memoizing frozen
+bitsandbytes dequantized weights preserves its multi-token arithmetic exactly
+and retains the original single-token generation kernel. That cache alone was
+still too close to the deadline. Exact-shape CUDA graphs also lacked margin;
+pruning the final pointwise MLP changed rounding and is not selected. These
+are engineering probes, not additional learning conditions. No V2 learning
+campaign was launched.
+
+V3 tests causal-prefix KV reuse with the frozen-weight cache and checkpoint
+race repair. It recomputes every changed suffix, checking token IDs, attention
+mask, image identity and multimodal positions; it retains no recurrent student
+state. This is the same mathematical conditional model and precision, but
+different GEMM shapes can change BF16 rounding. It is not bitwise equivalent.
+Do not mistake a cold-cache-only comparison for a test of this difference.
+
+Before the broader V3 comparison, declare likelihood-aware acceptance limits:
+actor and critic mean discrepancies at most .125 (=sigma/32, sigma=4), joint
+Gaussian predictive KL at most .005 nats, mapped steering discrepancy at most
+.005 radians and drive discrepancy at most .002 m/s. Feature relative L2 error
+must be at most one BF16 machine epsilon; maximum feature error relative to
+the reference's largest magnitude must be at most two epsilons. Retain raw
+maximum errors too. Include the initialized and all six trained endpoints,
+cold and populated KV caches, window shifts, advice changes and the preserved
+V1 late-episode histories. These replace the preliminary implementation's
+absolute 1e-5 feature criterion, which was an exact-arithmetic probe rather
+than a BF16-aware predictive tolerance.
+
+For initialization compatibility, compare the conditional Gaussian Fisher's
+Jacobian factors and diagonal in the unchanged LTM chart on the same inputs;
+each relative error must be <=2%. This is a local numerical compatibility
+diagnostic, not a new population Fisher estimate or proof over all initial
+data. No anchor, archived statistic, source weight, prompt, likelihood,
+available information or compute precision is changed. Report this numerical
+qualification explicitly in the notebook. A failed check seals the diagnostic
+and prevents expensive learning; limits must not drift to admit its outcome.
+
+The new canonical root is
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v3`. Preserve V1
+and charge all earlier support/probes once. The original sustained readiness
+thresholds, 24-hour ceiling, closing reserve and conditional scope rules stand.
+
+### 14. V3 Rejection And Exact-Output V4 Candidate (2026-12-07)
+
+V3 sealed its numerical comparison and correctly stopped before any live
+episode or learning. Populated causal caches exceeded the declared predictive,
+control and local-Fisher tolerances; for example, the largest actor difference
+was .854 and the largest local diagonal-Fisher relative difference was .143.
+Cold isolated calls matched the reference. Leaving a longer recomputed suffix
+did not resolve the discrepancy. Do not weaken the limits or use this path in
+the learning experiment. Preserve V3's sealed diagnostics and software.
+
+V4 returns to full, independent language-prefix recomputation. It retains the
+exact frozen-dequantization cache and snapshot-race repair, and introduces a
+fixed-grid CUDA replay of the original frozen vision operations. Only static
+integer geometry, positional constants and dispatch are cached; every new
+image's pixels are overwritten before replay. Window order, attention chunks,
+precision and weights are unchanged. Isolated comparisons on three saved
+images matched bitwise; vision service fell to about .018 seconds. Full late-
+history encoder probes were about .75--.80 seconds, before the complete live
+capture/coaching/control path. This is not yet sustained readiness evidence.
+The absolute 1e-5 feature check is reinstated in addition to the predictive,
+control and local-Fisher checks. No language KV reuse or pruned final MLP is
+used. Record input hashes for the saved parity corpus and test private replay
+outputs, grid changes, immutable weights and original window ordering.
+
+A bounded implementation review also found and repaired four pre-learning
+workflow issues: completed campaigns must validate the requested scientific
+identity; selected H1 receives the full three-coefficient calibration grid;
+optional retention correction requires a healthy informative coefficient; and
+fresh-set admission uses measured R + selected O + selected F costs, including
+the shared initial panel and reporting allowance, rather than the average of
+discarded architectures. Calibrate only after selecting the FD-free shape,
+keeping H1/lambda0 as the separate training-only influence reference. These
+implement the existing selection contract; they do not add outcome-driven
+conditions or consume fresh assessment results.
+
+The next root is
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v4`. Carry all
+implementation and V1/V3 probe time once into its initial support ledger.
+The 24-hour cap, 1-hour reserve, unchanged scientific recipe and strict live
+readiness gate remain in force. Neither rejected version supplied online
+training observations. Do not launch expensive learning if readiness fails.
+
+### 15. Execution Outcome: Runtime Gate Not Met (2026-12-07)
+
+V4 passed **276 unit/acceptance tests** and the 19-history,
+seven-weight-state comparison: features, actor/critic predictions, controls
+and local Fisher diagnostics all matched the original exactly. The geometric
+diagnostic again completed its 24 preselected cases. These successes do not
+establish sustained action delivery or student navigation quality.
+
+The live attempt was stopped cleanly after **eight completed episodes**, with
+the next partial episode checkpointed. It had **23/119 non-startup fallback
+intervals (19.3%)**, service **p95=1.073 s**, **p99=1.142 s**, and an **11-interval
+timing-fallback streak**. This already violates the consecutive-fallback stop
+condition; completing the 24-episode positive-readiness panel is unnecessary
+to justify holding learning. Do not describe the partial panel as completed.
+Its early-failure reduction is a separate sealed `readiness_failure-*` unit;
+original episode/checkpoint artifacts remain untouched and resumable.
+
+No 128-episode existing-weight reevaluation, development selection, fresh
+R/O/F learning, new initialization or new training observations were launched.
+The calibration/scheduler implementation is tested but its scientific survey
+has not run. This is an engineering gate failure, not a negative STM/FD result.
+The proposed p95-margin allowance alone cannot admit this runtime because the
+actual one-second deadline and fallback requirements also failed.
+
+A final bounded batching probe reused the previously declared BF16-aware
+predictive/Fisher limits rather than weakening them. It also failed (largest
+actor difference .981; local diagonal-Fisher relative difference .215), and
+did not provide reliable late-history margin. Its sealed artifact, including
+the producer, is
+`cache/numerical_experiment/picar/phase3/fix12-batched-probe-20261207T171331613241Z`.
+Neither batched nor causal-KV inference is accepted for the scientific run.
+
+**Recommended scope change for discussion:** retain all four direct visual
+frames, but calculate the full **current** language/action-context vector once
+per decision, instead of recomputing a different language prefill for every
+history prefix. This retains current information rather than caching stale
+language. An isolated timing probe on eight high-latency accepted-policy
+histories took **.36--.57 s**, conservatively using cold visual work for all
+four frames. It is not a full live-clock test and does not establish predictive
+quality. The sealed latency-only artifact is
+`cache/numerical_experiment/picar/phase3/fix12-latest-context-timing-20261207T172047399823Z`.
+
+That change alters the student's conditional representation. It needs an
+explicit amendment, renewed initialization fitting and a uniform initial
+Fisher at the new accepted fit; do not reuse the old archive or describe the
+old six endpoint weights as a pure runtime comparison. The recorded 4x data
+and cached frozen token streams (`features_raw`) can support this repair
+without automatically collecting another teacher dataset: retain each frame's
+visual tokens and share the cached last-prefix context in the proposed new
+representation, then refit the student/heads and verify it. No such refit is
+authorized or performed by this closeout. All runtime work and failed probes
+are charged once; unused budget does not authorize changing the model silently.
+
+The results notebook now reports the failed readiness gate, a concise timing/
+fallback figure and linked diagnostic recordings. Source initialization and
+Fix 11 endpoints remain intact. The overall Fix 12 campaign is **not complete**;
+its terminal working status is `engineering_review_required`, with no live
+scientific worker and no automatic restart planned.
+
+### 16. Conditional p95 Allowance (2026-12-07)
+
+The user approved a service **p95 <= 0.95 s** allowance instead of the
+conservative 0.8-second target, conditional on a complete 24-episode panel
+passing every other readiness requirement. The **p99 < 1 s**, non-startup
+fallback **<= 1%**, consecutive-fallback stop check and ongoing stop guards
+remain unchanged, as do the model, precision, information, one-second action
+cadence, scientific settings and budget.
+
+This permission does not retroactively admit V4: its p99 was 1.142 s, fallback
+was 19.3%, and longest fallback streak was 11. Preserve the original targets,
+measurements and failed attempt. Learning remains held. The allowance does
+not authorize the proposed conditional-representation change, initialization
+refit or a new learning scope.
+
+### 17. Deferred Recurrent-Memory And Replay Debt (2026-12-07)
+
+**Recorded at the user's request; not authorized for implementation.** The
+student reconstructs each four-frame window from zero hidden/cell state and
+discards that state between decisions. `CoverageStudent._run` rejects an
+incoming state. This bounded-context choice was explicit in Fix 10 and kept
+for Fix 12, but does not provide the persistent controller memory the user
+expected. It may limit instruction completion, navigation and longer-term
+credit assignment; those effects have not been isolated experimentally.
+
+This is not an absence of recurrence: the LSTM carries hidden/cell state
+through the spatial-token stream and across all frames within the window.
+Sharing one current language vector across those frames would still use
+recurrence, but replace the distinct historical language vectors. It would
+not itself introduce cross-decision memory. Transformer-feature caching,
+language-conditioning design and persistent LSTM state are separate choices.
+
+A future repair should consider processing each newly arriving observation
+once while carrying `(h, c)` between actions, resetting at true episode starts
+and checkpointing state with the accepted observation/action cursor. Define
+causal instruction delivery, fallback handling and interruption recovery;
+neither repeat nor skip recurrent inputs after a resume. Fit and evaluate the
+same state convention, version all feature caches, and recompute the uniform
+initial Fisher if its conditioning representation changes. Do not retrofit
+old completed results or claim the old initialization is automatically valid.
+
+**Replay need not become whole-episode training.** Distinguish two cases:
+
+- With the current frozen transformer, projections and recurrent model,
+  head-only online fitting can retain individual-transition sampling. Store
+  causal current/next recurrent features with the frozen representation's
+  version and episode/step IDs. Updating output heads does not invalidate
+  those features. Nevertheless, refit/validate initialization using persistent
+  states, and derive current/next features consistently; the new features are
+  not interchangeable with the old four-frame summaries.
+- If recurrent/input-projection parameters become trainable, behavior-time
+  states may be stale. Sample target transitions with contiguous predecessor
+  context, reconstruct state under the applicable weights, then apply loss
+  only to designated eligible targets. Use bounded warmup plus truncated
+  backpropagation or another explicitly qualified approximation; finite
+  warmup need not exactly recover episode-long state. Preserve causal
+  current/next and target-network conditioning. Do not join shuffled
+  transitions as if they were chronological steps in one episode.
+
+Keep acquisition counts unchanged by replay, warmup or state reconstruction.
+Count any retained predecessor context against resource limits; do not fetch
+retired raw observations for free warmup. Representation versions, episode
+boundaries and recovery equivalence require tests. Reassess initialization,
+runtime, retention calibration and training/evaluation consistency before a
+fresh comparison. This debt does not authorize persistent-state training,
+new data collection or resumption of the failed Fix 12 runtime.
+
+### 18. Authorized Current-Context Runtime Repair (2026-12-07)
+
+The user requested follow-through on the recommended smaller runtime repair.
+Use `numerical_experiment.picar_current_context` and a new immutable campaign
+root `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+V4's failed readiness and all earlier results remain unchanged. Persistent
+LSTM state remains deferred debt, not part of this repair.
+
+**Representation:** retain all four direct visual-token frames, executed
+controls, timing and spatial positions. Compute one current Qwen multimodal
+context from the latest image and current causal instruction/action history,
+and share that vector across the four-frame LSTM window. Keep the original
+prompt, image resolution, frozen Qwen weights/precision and one-second action
+cadence. The LSTM still reconstructs the window from zero. This is a changed
+conditional model, not an exactly equivalent acceleration of historical
+language features. Cached outputs require full causal-input identity.
+
+**Initialization:** reuse all 3,361 training and 751 held-out histories from
+the sealed Fix 10 fourfold dataset, preserving episode splits and teacher
+labels. For each saved current/next history retain its visual rows and use
+its final row's cached context for every frame; this must match live encoding.
+Warm-start the accepted fourfold student, then refit projections, LSTM and
+actor with the existing uniform-history distillation protocol and validation-KL
+selection. Plot train/validation KL and directional agreement. Recompute
+current/next head features, fit critics, and build a new equal-weight initial
+rank-64-plus-diagonal Fisher over all training histories, without pi decay.
+Never reuse the old archive with the new features. Preserve reusable sealed
+post-initialization weights, features, optimizer recovery and provenance.
+
+**Acceptance and continuation:** unit-test causal conditioning, single-prefill
+execution, live/offline feature equivalence, cache invalidation and resumption.
+Do not demand equality to the old representation's predictions. Require the
+complete 24-episode live panel with p95 <= .95 s, p99 < 1 s, fallback <= 1%
+and the unchanged streak/ongoing guards before admitting learning. Source
+initialization labels remain development-only; fresh assessment is untouched.
+Old-weight reevaluation is not a pure runtime contrast after representation
+change, so omit that 128-episode block rather than relabel incompatible weights.
+Then use the existing Fix 12 development selection and fresh R/O/F comparison,
+with every condition sharing the newly fitted initialization/Fisher and the
+unchanged heads-only AWAC/TD recipe and continuous category-A curriculum.
+
+Keep the existing **24-hour total active ceiling and one-hour closing reserve**;
+carry the prior 1.693 hours once, charge this repair/refit, and revise the
+forecast from measured throughput before learning. Use the existing one-paired-
+seed fallback only if a complete R/O/F set fits. Initial working estimate:
+.5--2.5 hours for implementation, cached-data refitting and readiness, followed
+by the measured development/fresh allocation; this is not a new compute grant.
+No new teacher collection, longer action period, persistent recurrent memory,
+new reward, category B or likelihood change is authorized. If sustained
+readiness still fails, seal diagnostics and hold learning. Keep a concise new
+notebook section with progress, initialization curves, runtime checks and
+later comparative outcomes; do not overwrite the historical failure section.
+
+### 19. Current-Context Acceptance And Continuation (2026-12-07)
+
+The smaller repair passed **360 unit/acceptance tests** and was executed in
+host tmux session `plan19-current-context`. No persistent LSTM state, new
+teacher collection, precision change or slower action cadence was introduced.
+
+The reused 3,361/751 episode-disjoint training/validation histories supported
+60 refit epochs. Validation selected epoch 13: train forward KL .06965,
+validation KL **.28325** (old representation's selected validation KL .30022).
+Selected held-out left/right/straight agreement was .8182/.8453/.9517. These
+are development-selection diagnostics, not an independent improvement test.
+The new uniform initial Fisher used all 3,361 training histories, without pi
+decay; its diagonal relative error against the raw equal-weight sum was
+1.2543e-6. Student selection, current/next head features, fitted critics and
+initial archive are separately sealed and reusable.
+
+Cold/warm live encoding matched the specified cached-row transformation
+exactly on 19 histories. The full **24-episode live panel passed** with
+**0/264 non-startup fallback intervals**, **p95=.44729 s**, **p99=.52521 s**
+and maximum timing-fallback streak zero. This is engineering acceptance, not
+evidence of navigation competence, coaching benefit or FD sample efficiency.
+Saved mirrored-layout recordings and raw accepted-action traces were checked.
+
+At this milestone the cumulative charge was about **2.67 hours**, including
+the earlier V4/probe ledger and the new implementation/refit. The campaign
+then entered shared baseline evaluation; renewed development and fresh R/O/F
+comparisons continue autonomously in tmux under the same 24-hour cap and
+runtime guards. They are not complete at this entry. The new concise notebook
+section reports progress and sealed evidence; preserve the earlier failed
+runtime result and its producer.
+
+### 20. User-Requested Pause And Measured Forecast (2026-12-07)
+
+The campaign stopped cleanly for node borrowing after **3.8425 cumulative
+active hours**. Initialization, readiness and the shared development baseline
+are sealed. The first R (Replay/EWC) development trajectory is checkpointed
+at **548/1,024 acquisitions**; no complete comparative learning trajectory
+has finished. STOP remains in place and the GPU worker/report heartbeat have
+exited. The latest parent and child recovery-state checksums were verified.
+
+The partial trajectory took **1.027 active hours**. Simple acquisition-count
+extrapolation suggests about **1.92 hours per full trajectory**, but later
+evaluation panels and STM/FD costs are not yet fully measured. A reasonable
+working forecast is **17--20 additional active hours with the previously
+authorized one-fresh-replica R/O/F fallback**, versus **23--27 hours for the
+original two-fresh-replica scope**. These are provisional ranges, not a new
+compute allocation or evidence about scientific effects. Preserve the
+**24-hour cap and one-hour closing reserve**: 20.16 active hours remain in
+total, 19.16 before the reserve. Let the existing pre-assessment allocation
+rule use completed development timings; the second replica may not fit.
+Reforecast after the first full trajectory rather than treating this partial
+extrapolation as a guarantee. Exact restart instructions and the pending
+labeling stage are recorded at the top of `PLAN19_HANDOFF.md`.
+
+### 21. Authorized 30-Hour Ceiling And Two Fresh Replicas (2026-12-07)
+
+The user explicitly requested **two fresh paired R/O/F replicas** and increased
+the **total cumulative active ceiling to 30 hours**, including time already
+charged. This supersedes the one-replica fallback in sections 18 and 20.
+Keep the original development selection, initial model/Fisher, seeds,
+1,024-acquisition trajectory targets and every scientific treatment unchanged.
+Do not spend the extra budget repeating sealed initialization or data collection.
+
+Resume through `numerical_experiment.picar_current_context_budget`, a separately
+versioned operational wrapper outside the frozen scientific source inventory.
+It preserves the original resolved configuration, hashes and completed units;
+only the actual closing guard (29 hours), budget display (30 hours) and
+available fresh-allocation clock change. The existing measured-cost margin
+remains, but allocation must now admit **two** complete paired seeds or leave
+the run resumable; it cannot silently fall back to one. Preserve a one-hour
+closing reserve and checkpoint if runtime or budget guards intervene.
+
+Publish the wrapper, generated runner and authorization receipt write-once
+under `reporting/budget30-two-replicas-v1`. The concise notebook progress
+must show the authorized cap and mandatory two-replica scope while historical
+configuration records remain unchanged. Frozen-source equality and 50 focused
+wrapper/campaign/report tests passed before launch. Resume at the saved first
+R development trajectory, 548/1,024 acquisitions. The two-replica forecast
+remains provisionally **23--27 additional active hours**; refine it using
+complete-trajectory measurements, without increasing the cap automatically.
+
+### 22. Nontruncating Input-Token Allowance Repair (2026-12-08)
+
+**Motivation:** the renewed study stopped on an infrastructure exception,
+not a scientific failure or the compute cap. Its saved late-episode request
+contains **2,056 tokens**, eight above the loader's 2,048-token allowance.
+The causal history was character-bounded, but that bound does not include
+the complete tokenized system prompt, user request and visual placeholders.
+The user authorized increasing the input-token allowance and continuing.
+
+Use the separately versioned launcher
+`numerical_experiment.picar_current_context_tokens` with an input allowance
+of **4,096 tokens**. Do not truncate or summarize instructions, remove images,
+change prompts, or otherwise alter previously accepted model inputs. Retain
+the newly fitted student, uniform initial Fisher, rank-64 archive, all
+development/fresh settings, **30-hour cumulative cap**, one-hour closing
+reserve and **two required fresh paired R/O/F replicas**. The increase changes
+an application input guard, not the model's architecture or context contents.
+No repeat initialization or completed-trajectory rerun is required.
+
+Before renewed learning, seal a separate diagnostic over saved physical
+histories, including the overflowing request. Verify exact processed-input
+equality where the former allowance accepted a request, retain a strict upper
+bound at 4,096, and measure cold full-encoder/student request latency with
+unchanged p95 <= .95 s and p99 < 1 s limits. This is a targeted runtime
+diagnostic, not another independent 24-episode readiness panel or an applied
+performance claim. Ongoing live timing/fallback watchdogs remain in force.
+Charge the diagnostic and resumed execution to the existing budget.
+
+The saved session captured the known exception after harvesting all current
+intervals, with no open command, pending command, pending inference or pending
+interval. The command receipt high-water mark must reconcile exactly with the
+next sequence ID and the saved episode's observation count must match its
+harvested interval index. Only this exact, reconciled token-overflow boundary
+may be recovered: preserve all earlier observations, parameters and RNG state;
+re-infer at the current paused physical boundary, then resume with a new
+sequence ID. Do not replay any acknowledged action, fabricate a terminal
+outcome, discard an observed transition or clear unrelated failures. A retry
+error must leave physics stopped. Record the recovery in the descendant
+trajectory state while preserving the original failure checkpoint.
+
+Keep the historical scientific sources/configuration untouched. Publish the
+repair producer, generated runner and authorization receipt write-once under
+`reporting/tokens4096-v1`; seal targeted acceptance under
+`diagnostics/tokens4096-v1`. Expose a concise explanation and measured latency
+in the current-context notebook section. New tests cover input identity,
+nontruncation and strict bounds, structural isolation of wrapper changes,
+ambiguous-boundary rejection, unknown-failure preservation, and a threaded
+overflow/recovery exercise with nonduplicated control sequence IDs.
+
+**Implementation correction, role-scoped V2:** the first targeted GPU audit
+passed (2,056-token maximum, cold p95=.5800 s and p99=.5813 s), but the worker
+then correctly rejected the frozen reward evaluator's changed global token
+allowance. No online trajectory advanced in that attempt. Preserve the V1
+producer and its separately sealed successful learner diagnostic unchanged.
+Use `numerical_experiment.picar_current_context_tokens_v2` instead: the base
+and frozen evaluator retain **2,048**, while learner encoding temporarily
+uses **4,096 under the existing shared-model lock**, restoring the former
+value even on an exception. The evaluator cannot observe the temporary
+learner allowance. Do not alter the evaluator guard or its rubric.
+
+V2 reuses the pinned V1 recovery and acceptance implementations, but publishes
+its own producer/runner/protocol and reruns the targeted acceptance under
+`reporting/tokens4096-v2` and `diagnostics/tokens4096-v2`. Both versions remain
+auditable. The original failure snapshot's exact bytes are preserved in the
+sealed diagnostic checkpoint before the rolling trajectory journal can prune
+them. **82 focused tests passed**, including role-isolation/concurrency,
+exception cleanup, AST-equivalence and threaded failure/recovery tests.
+The same total compute cap, paired scope and live watchdogs apply.
+
+**Saved-coaching recovery V3:** the role-scoped V2 acceptance passed again
+(cold p95=.57554 s, p99=.57584 s). Its first recovery attempt exposed an
+already-published advice decision at the saved physical clock; the coach's
+duplicate-decision guard correctly rejected another availability draw. No
+training observations or fits advanced. Preserve both attempted producers
+and their diagnostics. Continue with
+`numerical_experiment.picar_current_context_tokens_v3`: at this recognized
+overflow boundary, synchronize history from the existing public coach ledger
+instead of calling `advance` again at the same clock. Reuse the saved gate,
+cue, status and RNG state. Once physical time advances, delegate to unchanged
+normal per-action coaching. This is not a new advice schedule or a resampling
+of an inconvenient decision. A real `ActionGuidance` regression verifies
+unchanged state/RNG on repeated recovery submissions and ordinary advancement
+at the next clock; **84 focused tests passed**. V3 pins V1/V2 helper hashes
+and records its own write-once provenance, while retaining the sealed V2
+inference acceptance because the numerical encoding is unchanged.
+
+**Final boundary correction V4:** recovery can submit twice before physics
+advances: first to retry inference, then while opening the accepted command.
+Compare the current coach clock during the active token-recovery session,
+not only its originally saved clock. Reuse an already-published decision at
+that current clock; allow normal advancement at later clocks. V3's attempt
+and traceback remain preserved; no new training transition was committed.
+V4 is `numerical_experiment.picar_current_context_tokens_v4`, retaining the
+exact V2 numerical runner and sealed latency acceptance. **86 focused tests
+passed**, including a coupled threaded control/coach recovery. An explicitly
+run CPU integration probe also restored the actual saved PyBullet boundary
+and coach state, accepted the next sequence ID without repeating committed
+commands, and completed successfully in 3.59 seconds. That probe uses a
+lightweight test policy, does not fit or evaluate the experimental model,
+and never writes the scientific source run. Failed startup simulator states
+are disposable; continuation restores the committed physics snapshot rather
+than treating uncommitted startup actions as scientific observations.
+
+### 23. Authorized 35-Hour Ceiling For Fresh Confirmation (2026-12-09)
+
+**Motivation:** all six development trajectories completed successfully,
+including the selected H1 configuration with FD enabled. The campaign then
+stopped cleanly at `allocation_limited`, not on an inference or numerical
+exception. At **16.59 cumulative active hours**, the measured-cost forecast
+could not fit both required fresh paired replicas inside the 30-hour cap
+while preserving the one-hour closing reserve. The user authorized raising
+the cumulative cap to **35 hours** and continuing.
+
+This is an operational extension, not a new treatment or another development
+search. Preserve the original scientific configuration, initialization,
+uniform initial Fisher, selected recipes, paired seeds, trajectory lengths,
+rank-64 EWC, V4 recovery and role-scoped token allowances. Reuse all sealed
+development results and the completed training-only FD calibration. Do not
+reset the elapsed-time ledger or charge paused downtime.
+
+Resume with the separately versioned launcher:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_current_context_budget35 \
+  --resume --clear-stop --offline
+```
+
+The wrapper retains the exact V4 numerical runner and changes only three
+operational expressions: the learning stop at **34 cumulative active hours**,
+the displayed ceiling of **35 hours**, and the clock available to the fresh
+allocation guard. Two complete fresh R/O/F replicas remain mandatory; there
+is no one-replica fallback. The existing **15% measured-cost safety margin**
+and **one-hour closing reserve** remain unchanged. The measured forecast is
+about **15.6 additional hours including the allocation margin**, placing
+forecast total use near **33.2 hours including closeout**. The 35-hour cap
+provides headroom, not a guarantee of statistical significance or completion.
+
+Publish the new wrapper, generated runner and authorization receipt
+write-once under `reporting/budget35-two-replicas-v1`. Preserve the old
+30-hour receipt and all earlier producers. The artifact-only notebook reader
+must display the new authorization without changing historical configuration
+records, and must still reject a one-replica assessment. Before launch, test
+AST equivalence after reversing only the three budget changes, unchanged
+token/recovery factories, cumulative accounting, write-once provenance,
+the 34-hour stop and mandatory paired allocation. Continue in `tmux` with
+the 15-minute reporting heartbeat and immutable per-trajectory artifacts.
+
+**Acceptance and continuation:** 76 focused tests passed and all 186 frozen
+scientific source hashes remained unchanged. The allocation then admitted
+both fresh paired replicas at a measured forecast of **7.813 hours per
+paired seed**, including the safety margin. The first shared pre-learning
+assessment panel is running; this is continuation, not a completed fresh
+comparison or a scientific success claim.
+
+### 24. Full-Study Reporting Quota Repair (2026-12-10)
+
+At eleven sealed trajectories, the completed scalar summaries total about
+**198 MiB**, exceeding the current-context notebook reader's 128 MiB aggregate
+allowance. The reader correctly refused the oversized input and left an
+operational `report-error.json`; this was a reporting failure, not a negative
+scientific result. The final fresh R replica remained resumable at 641
+acquisitions after the node interruption.
+
+Use the existing shared scalar reader's finite **512 MiB aggregate quota**
+for current-context reporting. Preserve all per-file byte limits, JSON
+complexity/depth limits, schemas, completion checksums and artifact-only
+behavior. Do not rewrite summaries, change numerical code, alter the
+35-hour cap or repeat completed work. This increases supported reader input
+volume, not notebook verbosity. Reporting remains outside the frozen
+scientific source inventory. All **48 focused reporting/budget tests passed**,
+including aggregate-quota enforcement, and all **186 frozen scientific
+source hashes** matched before restarting the last trajectory.
+
+**Fix12 completion, 2026-12-10:** all twelve trajectories completed,
+including both fresh paired R/O/F replicas, and the final audit passed.
+The parent completion seal is present. Final sealed cumulative compute is
+**31.194 active hours**, within the authorized 35-hour ceiling. Independent
+read-only verification passed for parent/audit/trajectory completion seals,
+latest recovery-state checksums and all 186 frozen source hashes. The
+artifact-only notebook reports a complete study with no pending units and
+was refreshed successfully; no further experiment worker is needed.

@@ -693,7 +693,11 @@ def recording_outputs(snapshot, notebook_directory):
         plain.append(caption)
         return '<li id="' + anchor + '">' + html.escape(caption) + ": " + ("; ".join(links) or "Recording unavailable.") + "</li>"
 
-    markup = ['<details id="fix10-guidance"><summary>Guidance recordings</summary>']
+    markup = [
+        '<h4>Recordings</h4><p>Camera, top-down view and exact delivered guidance. Expand source, '
+        'difficulty and outcome; up to three saved episodes per leaf. Evaluation clips are separated '
+        'into before/mid/after learning. Some leaves have fewer recordings.</p>'
+        '<details id="fix10-guidance"><summary>Initialization and online-learning recordings</summary>']
     for provenance in (*dict.fromkeys(labels.values()), "unassisted assessment"):
         group = [c for c in clips if c["provenance"] == provenance]
         if not group:
@@ -705,14 +709,22 @@ def recording_outputs(snapshot, notebook_directory):
             if not observed:
                 continue
             markup.append("<details><summary>" + difficulty + "</summary>")
-            for success, label in ((True, "success"), (False, "failure")):
-                candidates = [c for c in observed if c["episode"]["success"] is success]
-                selected = [c for c in candidates if c["episode"].get("videos")][:3]
-                note = f"{label}: {len(selected)} clips / {len(candidates)} observed"
-                if any(c["episode"].get("provisional") for c in candidates):
-                    note = f"{label}: {len(selected)} available provisional clips"
-                plain.append(provenance + " / " + difficulty + " / " + note)
-                markup.append("<details><summary>" + note + "</summary><ul>" + "".join(map(render, selected)) + "</ul></details>")
+            stages = ((0, "Before learning (n=0)"), (512, "Mid-learning (n=512)"),
+                      (1024, "After learning (n=1024)")) if provenance == "unassisted assessment" else ((None, None),)
+            for checkpoint, stage_label in stages:
+                if stage_label:
+                    markup.append("<details><summary>" + stage_label + "</summary>")
+                for success, label in ((True, "success"), (False, "failure")):
+                    candidates = [c for c in observed if c["episode"]["success"] is success
+                                  and (checkpoint is None or c["panel"]["n"] == checkpoint)]
+                    selected = [c for c in candidates if c["episode"].get("videos")][:3]
+                    note = f"{label}: {len(selected)} clips / {len(candidates)} observed"
+                    if any(c["episode"].get("provisional") for c in candidates):
+                        note = f"{label}: {len(selected)} available provisional clips"
+                    plain.append(provenance + " / " + difficulty + (" / " + stage_label if stage_label else "") + " / " + note)
+                    markup.append("<details><summary>" + note + "</summary><ul>" + "".join(map(render, selected)) + "</ul></details>")
+                if stage_label:
+                    markup.append("</details>")
             markup.append("</details>")
         markup.append("</details>")
     for title, selected in (("Preselected regardless of outcome", [c for c in clips if c["episode"].get("preselected") is True][:3]),
@@ -723,8 +735,8 @@ def recording_outputs(snapshot, notebook_directory):
 
 
 def result_outputs(snapshot, notebook_directory=None):
-    return (_schedule_outputs() + _data_outputs(snapshot) + _fitting_outputs(snapshot)
-            + _learning_outputs(snapshot) + recording_outputs(snapshot, notebook_directory or snapshot["root"])
+    return (recording_outputs(snapshot, notebook_directory or snapshot["root"])
+            + _schedule_outputs() + _data_outputs(snapshot) + _fitting_outputs(snapshot) + _learning_outputs(snapshot)
             + [_collapsed(_numerical_outputs(snapshot), "Numerical repair / material changes")])
 
 
@@ -772,6 +784,7 @@ def build_notebook(root, output, base_notebook=None):
     base = next((p for p in (output, history_path, DEFAULT_NOTEBOOK) if p.exists()), None)
     book = _json(_read(base, MAX_HISTORY_BYTES), base) if base else dict(nbformat.v4.new_notebook())
     _require(book.get("nbformat") == 4 and isinstance(book.get("cells"), list), "base must be a v4 notebook")
+    position = next((i for i, c in enumerate(book["cells"]) if c.get("metadata", {}).get(_TAG)), len(book["cells"]))
     history = [c for c in copy.deepcopy(book["cells"]) if not c.get("metadata", {}).get(_TAG)]
     used = {c["id"] for c in history if "id" in c}
     _require(len(used) == sum("id" in c for c in history), "duplicate historical cell ids")
@@ -805,13 +818,27 @@ def build_notebook(root, output, base_notebook=None):
         "Image + canonical context -> frozen prefill -> guidance map +-> S128 LSTM -> actor\n"
         "Executed controls + elapsed time + token positions --------+\n```\n\n"
         "No teacher answer tokens enter student inputs. S128 is recurrent width; Fisher rank stays 64. "
-        "Offline maps/LSTM/actor are fitted, then the representation freezes for head-only FD+TD learning.")
-    book["cells"] = history + [own(nbformat.v4.new_markdown_cell(intro), "intro"),
+        "Offline maps/LSTM/actor are fitted, then the representation freezes for head-only FD+TD learning.\n\n"
+        "#### Design In Brief\n\n"
+        "- **Initialization comparison:** collect stationary Initial-A teacher data; fit the student on nested "
+        "1x/2x/4x datasets, reusing each fixed dataset across epochs and a common episode-held-out validation set.\n"
+        "- **Accepted start:** select the 4x checkpoint by validation teacher KL, initialize the critics, "
+        "then average all initial training histories equally into rank-64-plus-diagonal EWC (no initial pi weighting).\n"
+        "- **Continual learning:** run one FD+TD student for 1,024 new physical acquisition intervals as "
+        "Initial A continuously deforms into the harder Final A. Only actor/critic heads train online. "
+        "Per-action advice starts at 50% and tapers to zero by acquisition 768.\n"
+        "- **Assessment:** evaluate separate held-out Initial-A and Final-A layouts before, during and after "
+        "learning, without advice, exploration or parameter updates. One online agent does not establish FD superiority.\n\n"
+        "**The following Fix 11 section is the STM-configuration comparison** (R/A1/A2/H1/H2, followed by "
+        "fresh R/H2/F-off assessment); it reuses Fix 10's initialization. Each section's recordings appear "
+        "immediately below its progress display.")
+    section = [own(nbformat.v4.new_markdown_cell(intro), "intro"),
         own(nbformat.v4.new_code_cell(bootstrap + "alignment_report.display_progress(alignment_snapshot)",
             outputs=progress_outputs(snapshot)), "progress"),
         own(nbformat.v4.new_code_cell(bootstrap + f"alignment_report.display_results(alignment_snapshot, {expression(output.parent)})",
             outputs=result_outputs(snapshot, output.parent.resolve())), "results"),
         own(nbformat.v4.new_markdown_cell(conclusion(snapshot)), "conclusion")]
+    book["cells"] = history[:position] + section + history[position:]
     nbformat.validate(copy.deepcopy(book))
     output.parent.mkdir(parents=True, exist_ok=True)
     fd, filename = tempfile.mkstemp(prefix=".alignment-report-", suffix=".ipynb", dir=output.parent)

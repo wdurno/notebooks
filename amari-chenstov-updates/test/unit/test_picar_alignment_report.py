@@ -464,9 +464,27 @@ def test_notebook_refresh_appends_own_section_and_preserves_history_verbatim(tmp
     updated = json.loads(output.read_text())
     assert [c for c in updated["cells"] if not c["metadata"].get(report._TAG)] == original["cells"] + [note]
     assert updated["metadata"] == original["metadata"] and len(updated["cells"]) == len(first["cells"])
-    assert "Charged hours: 2" in shown(updated["cells"][-3]["outputs"])
+    progress = next(c for c in updated["cells"] if c.get("metadata", {}).get(report._TAG)
+                    and "display_progress" in c.get("source", ""))
+    assert "Charged hours: 2" in shown(progress["outputs"])
     assert hashlib.sha256(base.read_bytes()).hexdigest() == saved
     nbformat.validate(copy.deepcopy(updated))
+
+
+def test_refresh_keeps_fix10_before_later_sections_and_exposes_recordings(tmp_path, figures):
+    root, output = tmp_path / "run", tmp_path / "report.ipynb"
+    report.build_notebook(root, output)
+    book = json.loads(output.read_text())
+    later = dict(nbformat.v4.new_markdown_cell("### Fix11", id="later-section"))
+    book["cells"].append(later)
+    write(output, book)
+    report.build_notebook(root, output)
+    refreshed = json.loads(output.read_text())
+    assert refreshed["cells"][-1] == later
+    assert "Design In Brief" in refreshed["cells"][0]["source"]
+    results = next(c for c in refreshed["cells"] if c.get("metadata", {}).get(report._TAG)
+                   and "display_results" in c.get("source", ""))
+    assert results["outputs"][0]["data"]["text/html"].startswith("<h4>Recordings</h4>")
 
 
 def test_base_snapshot_and_completed_artifacts_cannot_be_overwritten(tmp_path):

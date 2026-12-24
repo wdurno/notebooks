@@ -1,5 +1,1011 @@
 # Plan 19 Handoff: Phase 3 Development
 
+## Current: Fix12 Complete And Verified; Do Not Relaunch (2026-12-10)
+
+The user requested resumption, but the detached campaign had already
+finished successfully. **Do not launch another worker or repeat any units.**
+Root remains `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Parent status is `completed`, stage `final_audit`; the orchestration
+`COMPLETED` marker and sealed summary are present. All **12 trajectories**
+are sealed: six development trajectories and both fresh paired R/O/F
+replicas (six fresh trajectories). Final R replica 1 finished at 1,041
+acquisitions. The selected STM shape is H1; scientific settings are unchanged.
+
+The final audit (`final_audit-28cacbcf5770`) passed all twelve trajectory
+completion and retirement/admission checks, confirmed refitted initialization
+and readiness, and recorded `theory_unchanged=true`. Completion seals and
+latest recovery-state payload checksums were independently verified read-only
+for **14 units**: parent, final audit and all twelve trajectories. All
+**186 frozen scientific source hashes** still match. This is a bounded
+latest-payload verification, not a second replay of historical journals.
+
+The sealed parent records **112,297.8265 seconds = 31.1938 cumulative active
+hours**, within the authorized **35-hour** total ceiling. Root progress is
+slightly earlier (31.1923 hours); use the sealed summary for final cost.
+No experiment worker, tmux session or GPU compute process remains, and no
+report error is present. The corrected reporting quota remains finite at
+512 MiB, with schemas/checksums/per-file bounds intact.
+
+The artifact-only notebook reader independently returned **complete=true**,
+**pending=[]**, and twelve completed trajectories. The notebook was refreshed
+again successfully at verification. Review
+`numerical_experiment/picar/plan19_results.ipynb`, current-context Fix12
+section. Completion of computation is not itself an efficacy claim;
+fresh R/O/F paired effects and the small number of trained replicas still
+govern scientific interpretation. All historical launch instructions below
+are superseded by this completion notice.
+
+## Current: Final Fresh R Replica Resuming; Reporting Repaired (2026-12-10)
+
+The user requested continuation after another node interruption. No worker
+or tmux session remained. **Eleven of twelve trajectories are sealed**:
+all development runs and five fresh assessment trajectories. Only **R,
+assessment replica 1**, unit `trajectory-8576b02f8364`, remains incomplete.
+It is saved in reward labeling at **641 acquisitions, 2,304 accepted fits
+and 47 completed episodes**, seed 105635322666152260. Parent cumulative
+charge before restart was **30.07 hours of the 35-hour cap**. Preserve the
+34-hour learning stop, one-hour closing reserve and both paired replicas.
+
+Latest parent/child manifests and recovery-state bytes passed checksum
+verification read-only. Parent commit was
+`ff5cd0b36b3340e7a57997947df21fc8`; child commit was
+`44e511cf868c4733bb35155a2bc5be3e`. CUDA passed a tiny operation in the
+user's venv. There was no saved numerical exception. Continue with the
+unchanged `picar_current_context_budget35` launcher below, not older commands.
+
+**Reporting repair:** the scalar summaries reached **198 MiB** before the
+last trajectory completed, exceeding the current-context reader's 128 MiB
+aggregate quota. That explains the stale notebook and saved report error.
+The reader now uses the existing shared **512 MiB finite quota**, with all
+per-file size, complexity, checksum and schema checks unchanged. It remains
+artifact-only. No numerical/scientific source or completed artifact changed.
+**48 focused reporting/budget tests passed**, including finite aggregate
+enforcement, and all **186 frozen source hashes** still match. Plan19.md
+section 24 documents the repair.
+
+The worker is alive in host tmux `plan19-current-context:worker`, PID **5313**
+at verification, and the corrected 15-minute heartbeat is in `:report`, PID
+**5325**. Both append to the existing logs. The notebook has refreshed
+successfully with eleven completed trajectories, and the worker's successful
+report rebuild cleared the old `report-error.json`. Completed initialization
+and trajectories are being reused. Verify advancement beyond the saved
+labeling stage before treating process liveness as resumed learning. After
+the final R trajectory, the campaign must still run its final audit and seal
+the parent; eleven completed trajectories are not completion of the fix.
+
+**Actual continuation verified:** the saved reward-labeling step completed,
+the episode count advanced from 47 to **48**, and accepted fits advanced
+from 2,304 to **2,308**, at 641 acquisitions, stage `fit`. Parent status is
+`running` with no error at about **30.16 cumulative active hours**. The
+reporting error remains cleared. This is renewed numerical work, not merely
+a live process; the final audit and parent completion seal are still pending.
+Follow-up: accepted fits reached **2,327**, and the manual artifact-only
+notebook refresh completed successfully under the corrected quota.
+
+## Current: Fresh O Replica 0 Resumed And Advancing (2026-12-09)
+
+The user requested continuation after another interruption. No experiment
+worker or tmux session remained; the parent retained its last `running`
+heartbeat without an error. Latest parent/child manifests and recovery-state
+checksums passed read-only verification. Parent commit was
+`b5847269b7d741988ddde0a6288e25aa`; child commit was
+`331ed06fd8fb43f6ad7c1151c3c34e36`. CUDA passed a tiny operation in the
+user's venv, and 430 GiB of project-disk space was free. Seven of the twelve
+trajectories are sealed: all six development runs and fresh **R replica 0**
+(`trajectory-7276fcac135a`). Preserve and reuse them.
+
+The **35-hour** launcher below is running in host tmux
+`plan19-current-context:worker`, PID **5593** at verification. The active
+trajectory is **O, assessment replica 0**, unit `trajectory-559403ce704c`:
+selected H1 all-head rank-one STM, FD disabled, seed 7997191097212767736.
+It resumed in reward labeling at **488 acquisitions, 1,744 accepted fits
+and 35 completed training episodes**. Labeling completed and optimization
+advanced to **1,748 accepted fits and 36 completed episodes**, stage `fit`,
+with no error. This verifies actual work, not just process liveness.
+Parent charged time is about **20.09 cumulative active hours**, cap 35.
+No scientific settings or completed artifacts were changed; downtime was
+not charged.
+
+Follow-up: accepted fits reached **1,802** without an error. The manual
+artifact-only notebook refresh completed successfully.
+
+The artifact-only 15-minute heartbeat is alive in `:report`, PID **5605**.
+The original remaining-time forecast in parent progress predates fresh
+assessment; do not mistake it for a newly measured estimate at this point.
+Keep the 34-hour learning stop, one-hour closing reserve, two required fresh
+paired R/O/F replicas and existing 15% allocation margin. Do not downgrade
+scope or reset the budget. Before any restart, check existing workers and
+use only `picar_current_context_budget35`, not historical V4/30-hour commands.
+
+## Current: 35-Hour Extension; Two Fresh Replicas Admitted (2026-12-09)
+
+The user authorized increasing the total cumulative cap to **35 hours** and
+continuing. This supersedes all historical 30-hour limits/commands below.
+The last invocation did not crash: all six development trajectories sealed,
+then the two-replica allocation guard stopped at **16.5906 active hours**
+because the measured fresh forecast could not fit the old remaining budget.
+The completed FD trajectory has 1,029 acquisitions. All development evidence
+remains immutable and is reused, not recomputed.
+
+Use the separately versioned operational launcher:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_current_context_budget35 \
+  --resume --clear-stop --offline
+```
+
+It is running in host tmux `plan19-current-context:worker`, PID **5294** at
+launch. Root and append-only logs remain `current-context-fix12-v1` and its
+worker/report logs in `phase3/`. Check live workers before starting another.
+The wrapper retains V4 token/coaching recovery and numerical behavior; only
+the closing clock (34 hours), displayed ceiling (35) and fresh-allocation
+clock change. Preserve the one-hour closing reserve, 15% measured-cost
+margin and **two required fresh paired R/O/F replicas**, with no fallback.
+Do not reset cumulative time or charge downtime.
+
+The new producer/runner/authorization is published write-once under
+`reporting/budget35-two-replicas-v1`; old 30-hour/token receipts remain intact.
+Plan19.md section 23 records motivation and scope. **76 focused tests passed**,
+including whole-runner AST equivalence after reversing the three budget
+changes, the hard stop, accounting, immutable provenance, mandatory paired
+allocation and notebook display. All **186 frozen scientific source hashes**
+and the original V4 runner receipt match. Reporting-only source changes are
+excluded from that frozen inventory.
+
+**Continuation verified:** `selection_online-61733fac9989` is now sealed,
+admitting both fresh replicas with a **7.81315-hour forecast per paired seed**
+including the unchanged safety margin. Fresh seeds are 7997191097212767736
+and 105635322666152260. The first assessment baseline, unit
+`baseline-add14a3180ab`, is actually evaluating and had recorded 17 intervals
+in its first episode at verification. This is a shared pre-learning test
+panel, not new training acquisition (n remains zero). Parent status is
+`running`, cap 35, no error, at about **16.64 cumulative active hours**.
+Learning trajectories follow the baseline automatically. The artifact-only
+15-minute reporter is alive in `:report`, PID **5445**. A manual notebook
+refresh completed, showing the new cap and fresh-assessment progress.
+
+## Current: FD-Enabled Development Resumed And Verified (2026-12-08)
+
+The user requested resumption. No experiment worker or tmux session remained;
+the parent retained its last `running` heartbeat without a saved error.
+Read-only verification passed for the latest parent/child transaction
+manifests and recovery-state bytes. Parent commit:
+`b0f9d8821f5744b79e3b953ad59eb168`; child commit:
+`6c7d01564f344687ad54e370068b55aa`. All five FD-off development
+trajectories R/A1-off/A2-off/H1-off/H2-off are sealed and reused. CUDA
+passed a tiny operation in the user's venv; project-disk free space was
+433 GiB. No scientific settings or completed artifacts were changed.
+
+The unchanged V4 launcher is running in host tmux
+`plan19-current-context:worker`, PID **4677** at verification. The active
+sixth development trajectory is **F**, the selected H1/all-head rank-one
+STM shape (455 parameters), with FD coefficient **12.142951965332031**,
+unit `trajectory-324be2db4b48`. It resumed mid-episode at **684 acquisitions,
+2,504 accepted fits and 53 completed episodes**. The saved session had no
+failure. Verified continuation completed that episode, reaching **685
+acquisitions, 2,508 accepted fits and 54 completed episodes**, stage `fit`.
+Parent status is `running` without an error at about **15.71 cumulative
+active hours**. This verifies collection and fitting, not just liveness.
+
+Follow-up: F reached **707 acquisitions and 2,524 accepted fits**, entering
+reward labeling for the next episode without an error. The manual
+artifact-only notebook refresh completed successfully.
+
+The artifact-only 15-minute heartbeat is running in `:report`, PID **4691**.
+Use the same append-only worker/report logs and V4 resume command below;
+check live workers before starting a duplicate. Retain the **30-hour
+cumulative ceiling**, one-hour closing reserve and **two required fresh
+paired R/O/F replicas**. Fresh confirmation has not started. The existing
+forecast is tight against the remaining cap; honor the fresh-allocation
+guard rather than silently extending time or reducing replica count.
+
+## Current: H2-off Resumed After Interruption (2026-12-08)
+
+The user requested continuation after another node interruption. No tmux
+session or experiment worker remained; the parent still recorded its last
+`running` heartbeat, not completion or an exception. Latest parent/child
+transaction manifests and recovery-state bytes passed read-only checksum
+checks. Parent commit was `2f881a7709c848f2bdcb455151bfb394`; child commit
+was `2b36e8102f1d49e7b9ad9f60e8bc19b9`. The four sealed development
+trajectories R/A1-off/A2-off/H1-off remain intact. CUDA passed a tiny
+operation in the user's venv, and 434 GiB of project-disk space was free.
+
+The unchanged V4 launcher is running in host tmux
+`plan19-current-context:worker`, PID **4623** at verification. The active
+fifth development trajectory is **H2-off**, all-head rank-two STM with FD
+disabled, unit `trajectory-f5cfc70fecbd`. It resumed at **704 acquisitions,
+2,516 accepted fits and 55 completed episodes**, stage `fit`. Accepted
+fits subsequently reached **2,522**, verifying real optimizer advancement.
+The parent reports `running` without an error at about **13.52 cumulative
+active hours**. Initialization and completed trajectories were reused, not
+recomputed. No scientific settings or completed artifacts were changed.
+
+Follow-up verification: collection also resumed. H2-off reached **710
+acquisitions and 2,596 accepted fits**, entering reward labeling without an
+error. A manual artifact-only notebook refresh completed successfully.
+
+The artifact-only 15-minute heartbeat is running in `:report`, PID **4636**.
+Keep using the same append-only worker/report logs and V4 resume command
+below; check live workers before any further restart. Retain the **30-hour
+cumulative cap**, one-hour closing reserve and **two required fresh paired
+R/O/F replicas**, with no one-replica fallback. The existing remaining-time
+forecast is 16.3–21.7 hours, so the cap may constrain fresh allocation; honor
+the explicit allocation guard rather than silently extending time or
+reducing scope. This is still development, not fresh confirmation.
+
+## Current: V4 Resumed; H1-off Optimizer Advancement Verified (2026-12-08)
+
+The user returned the node and authorized resumption. The latest paused
+parent/child manifests and recovery-state checksums passed read-only checks;
+the three sealed R/A1-off/A2-off trajectories remain intact. A tiny CUDA
+operation passed in the user's venv on the RTX 4070. No worker or tmux
+session existed before launch; available project-disk space was 436 GiB.
+
+The V4 launcher is running in host tmux `plan19-current-context:worker`,
+PID **5182** at this check. It reused sealed initialization, readiness,
+baseline and completed trajectories, then resumed **H1-off** unit
+`trajectory-d854c7630abd` at 854 acquisitions. Accepted fits advanced from
+**3,096 to 3,100**, verifying actual optimizer continuation rather than
+worker liveness alone. Parent status is `running`, no campaign/report error
+is present, and cumulative charged active time is about **11.674 hours**.
+No scientific settings or completed artifacts were changed.
+
+Follow-up verification: pending fits finished and collection resumed. H1-off
+reached **861 acquisitions and 3,148 accepted fits**, entering reward labeling
+without an error. The notebook was refreshed artifact-only after this resume.
+
+The artifact-only 900-second heartbeat is alive in `:report`, PID **5294**.
+An initial heartbeat exited because it read the historical `paused` status
+before worker startup completed; it was relaunched only after the parent
+became `running`. This is a reporting startup-order issue, not a training
+failure. Future resumes should start the heartbeat after that transition.
+Worker/report output appends to `current-context-fix12-v1-worker.log` and
+`current-context-fix12-v1-report.log` beside the run root in `phase3/`.
+
+Keep the 30-hour cumulative ceiling, one-hour closing reserve and **two
+required fresh paired R/O/F replicas**. Do not start another worker while
+this one is alive. The resume command remains the V4 command below; use
+the campaign `stop` command for a future requested pause. Paused downtime
+was not charged. Development is still in progress, not fresh confirmation.
+
+## Current: Gracefully Paused For Node Reuse (2026-12-08)
+
+The user requested the node. The campaign's `stop` command wrote `STOP`;
+the worker checkpointed, reported `paused`, exited normally and released
+CUDA. The reporting heartbeat was then stopped and a final artifact-only
+notebook refresh completed successfully. The worker, simulator and reporter
+PIDs are gone, and NVIDIA lists no remaining compute process. Do not resume
+until the user returns the node. Keep `STOP` in place meanwhile.
+
+Root: `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Cumulative active charge is **11.6366 hours of the authorized 30 hours**,
+including prior work; paused downtime must not be charged. Three of the
+12 planned comparison trajectories are sealed: R (1,035 acquisitions),
+A1-off (1,025) and A2-off (1,024). These are development results, not fresh
+confirmation. The active fourth trajectory is **H1-off**, all-head rank-one
+STM with FD disabled, unit `trajectory-d854c7630abd`. It is saved at
+**854 acquisitions, 3,096 accepted fits and 66 completed training episodes**,
+stage `fit`, with no current episode. Resume the pending work; do not repeat
+initialization, sealed trajectories or completed evaluation panels.
+
+The latest parent and child transaction manifests and recovery-state bytes
+were checksum-verified read-only after exit. Parent commit:
+`9e704e5f2ed04fe28c3bfb3f6d404d00`; child commit:
+`dc967312b8524523a92db01154604dc2`. This was a bounded latest-checkpoint
+check, not a replay of the full historical journal. No campaign/report error
+was recorded. `plan19_results.ipynb` now reflects the paused checkpoint.
+
+On authorization to resume, first check for existing workers, then use only
+the V4 launcher (not historical commands below):
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_current_context_tokens_v4 \
+  --resume --clear-stop --offline
+```
+
+Use host tmux session `plan19-current-context` if detached execution is
+appropriate; the previous session may have disappeared when its final pane
+exited. Restore the artifact-only heartbeat in a separate window with
+`~/.venv/bin/python -u -m numerical_experiment.picar_current_context.live_report`.
+Retain the 30-hour cumulative ceiling, one-hour closing reserve, mandatory
+two fresh paired R/O/F replicas, V4 token/recovery receipts and frozen
+scientific settings. Do not silently downgrade the fresh assessment.
+
+## Current: Token Repair V4, Coupled Recovery Verified (2026-12-08)
+
+Use `~/.venv/bin/python -u -m numerical_experiment.picar_current_context_tokens_v4 --resume --clear-stop --offline`.
+This supersedes all earlier token-repair launchers. Root/session remain
+`current-context-fix12-v1` / `plan19-current-context`; check workers first.
+Keep the 30-hour cumulative cap, one-hour closing reserve and two required
+fresh paired R/O/F replicas. Reuse all sealed initialization and trajectories.
+
+The final recovery correction compares the **current** advice clock while
+the special token-recovery session is active. Recovery submits once for the
+retried inference and again when opening its command; the second submission
+must not redraw advice at an unchanged physical clock. Normal later clocks
+retain the original coach. V3 used only the original saved clock and still
+hit this guard; its producer/trace are preserved and no new training row was
+committed. Disposable startup simulator actions are not scientific evidence;
+continuation restores the committed physics snapshot and sequence ledger.
+
+**86 focused unit tests passed**, including a coupled threaded control/coach
+test of the two submissions. The actual saved PyBullet boundary and original
+coach were also replayed with a lightweight test policy in the explicit CPU
+integration `test/integration/test_picar_saved_token_recovery.py`: **passed
+in 3.59 s**. The probe neither trains nor modifies the source experiment.
+
+V4 retains V2's exact numerical runner/scoped encoding and its sealed GPU
+acceptance (p95=.575542 s, p99=.575841 s); no third benchmark is needed for
+this coaching-only recovery correction. Its own producer/runner/protocol is
+write-once under `reporting/tokens4096-v4`, and it pins the V3 preflight
+launcher plus unchanged V1/V2 helpers. Original failure bytes remain preserved
+in the sealed diagnostic checkpoint. Verify/record actual A2-off advancement
+past 306 acquisitions after launch, not just worker liveness.
+
+**Online continuation VERIFIED:** host tmux `:worker` (PID 11514 at this
+check) advanced A2-off to **307 acquisitions**, completed the interrupted
+22-interval episode and entered reward labeling without an error. The saved
+session failure is now null; next sequence=22. Its recovery receipt records
+one advice-submission reuse, zero discarded observations and zero repeated
+committed actions. The receipt's primitive version is V1 because V4 reuses
+that pinned recovery implementation; the operational producer is V4.
+The recovered episode has **zero timing fallbacks**, service p95=.57533 s,
+p99=.72527 s and max=.76275 s, including the recovered action. These are
+engineering checks, not an applied learning claim. The notebook was refreshed
+artifact-only and the 15-minute report window is alive. The original failure
+payload preserved in the V2 diagnostic was checksum-verified again.
+Subsequent check: reward labeling finished, completed episode count reached
+20, and fitting advanced from 1,064 to 1,068 steps. The worker was using CUDA
+with no campaign error, at about 8.26 cumulative active hours. This verifies
+both inference recovery and renewed optimizer work.
+
+## Current: Saved-Guidance Recovery V3 (2026-12-08)
+
+Use `~/.venv/bin/python -u -m numerical_experiment.picar_current_context_tokens_v3 --resume --clear-stop --offline`.
+This supersedes both older token launchers below. Root/session remain
+`current-context-fix12-v1` / `plan19-current-context`; check existing workers
+before starting a duplicate. Keep the 30-hour total active cap and two required
+fresh paired R/O/F replicas. Do not downgrade or rerun sealed initialization.
+
+V2's role-scoped acceptance PASSED: max 2,056 tokens, cold p95=.575542 s and
+p99=.575841 s. The frozen evaluator then initialized correctly. Recovery
+subsequently hit the coach's duplicate-clock guard: the saved advice gate
+had already been drawn, so calling `advance` again would be wrong. No online
+observations/fits advanced during that attempt. V3 reuses the existing public
+coach context at the recognized overflow recovery clock, preserving all gates,
+advice, statuses and RNG state. After time advances, normal coaching resumes.
+The numerical runner/encoding is identical to V2; its sealed acceptance is
+reused, not recomputed or reinterpreted as another live episode panel.
+
+V3 pins the immutable V1/V2 helper hashes and publishes producer/runner/protocol
+under `reporting/tokens4096-v3`. **84 focused tests passed**, including actual
+threaded control failure/recovery and real ActionGuidance duplicate-clock/RNG
+preservation. The exact original failure snapshot remains in the sealed
+diagnostic checkpoint. Record verified online advancement here after launch.
+
+## Current: Role-Scoped Token Repair V2 (2026-12-08)
+
+Use `~/.venv/bin/python -u -m numerical_experiment.picar_current_context_tokens_v2 --resume --clear-stop --offline`.
+This supersedes the V1 launch instruction below. Check host tmux first;
+session/root remain `plan19-current-context` / `current-context-fix12-v1`.
+The user's token-repair authorization, 30-hour cumulative cap and two required
+fresh paired R/O/F replicas remain unchanged.
+
+V1's targeted audit passed: max input 2,056 tokens, cold p95=.580006 s and
+p99=.581309 s; accepted old inputs were exactly unchanged. However, startup
+then rejected a globally changed token limit because the frozen reward
+evaluator requires **2,048**. No online learning advanced. V1's producer,
+runner and successful diagnostic remain immutable. Its diagnostic checkpoint
+also preserves the exact original failed trajectory snapshot bytes.
+
+V2 keeps the base/frozen evaluator at 2,048 and scopes **4,096 only to learner
+encoding**, under the existing shared-model lock with exception-safe restore.
+It pins V1 helper SHA256
+`7c888b31252118cb014b6e1ff4cb1557f027fa8dc8e219afd74086b952a026fd`.
+Recovery logic is unchanged and only admits the reconciled known overflow
+boundary. A separately versioned targeted audit must pass again before
+learning. Tests confirm concurrent evaluator calls cannot see the learner's
+temporary allowance; **82 focused tests passed**. Scientific fingerprints
+still match the original configuration. Publish V2 provenance/acceptance
+under `reporting/tokens4096-v2` and `diagnostics/tokens4096-v2`.
+
+Cumulative charge after V1 startup was **8.0586 hours**. A2-off remains at
+306 acquisitions; R/A1-off and initialization are sealed and must be reused.
+Future resumes retain the cumulative support charge instead of adding old
+preparation allowances again. Record V2 acceptance/advancement here once
+verified; do not relabel an inference audit as a full new live readiness panel.
+
+## Current: 4096-Token Repair Authorized; Acceptance Being Prepared (2026-12-08)
+
+The user authorized increasing the input allowance and proceeding with the
+repair. This supersedes the no-relaunch instruction in the diagnostic entry
+below. **Do not use the old budget-only launcher**, which still loads the
+2,048-token guard. Use:
+`~/.venv/bin/python -u -m numerical_experiment.picar_current_context_tokens --resume --clear-stop --offline`.
+The root and tmux session remain `current-context-fix12-v1` and
+`plan19-current-context`; inspect live processes before launching a duplicate.
+
+The new version raises only the input-token allowance to **4,096**. CPU
+reconstruction of the checksummed saved physical history reproduces the
+failure at **2,056 tokens**. The original failure snapshot is pinned at child
+transaction `3731fc8d2dc6418a895a73c6d27e2798` for the targeted acceptance
+audit. Previously accepted processed inputs must be bitwise identical; no
+truncation, prompt/architecture change, new initialization or Fisher rebuild.
+Plan19.md section 22 documents the authorization and recovery invariants.
+
+The session needs a specific control-boundary recovery as well: it saved the
+overflow failure after all 21 intervals had been harvested, with no open
+command, pending queue, pending prediction or ambiguous RPC. Highwater=20 and
+next sequence=21. Clear only this recognized failure in a copy of the session
+state, re-infer at the current paused physical boundary and then issue a new
+command ID. No accepted action or acquisition is repeated/discarded. Normal
+resumes and unrelated failures retain their original behavior. A threaded CPU
+protocol test now covers the entire error/snapshot/restore/resume path.
+
+The launcher retains the 30-hour cumulative cap, one-hour closing reserve and
+mandatory two fresh paired R/O/F replicas from the previous immutable budget
+receipt. It records its own producer/runner/protocol under
+`reporting/tokens4096-v1`. A separate checksummed scalar audit under
+`diagnostics/tokens4096-v1` must pass cold saved-history p95<=.95s and p99<1s
+before resumed learning; original live guards remain unchanged. Record actual
+acceptance and launch progress here after GPU verification.
+
+## Current: Context-Token Overflow; Repair Needed Before Resume (2026-12-08)
+
+This supersedes the running-status entry below. The user noticed computation
+had stopped and subsequently restarted the node. The saved worker traceback
+and campaign status establish **an inference exception before the reboot**,
+not completion or exhaustion of the approved budget. Do not blindly restart
+the same failing configuration.
+
+Root: `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Saved status: `failed`; cumulative charged active time **7.7806 hours** of the
+authorized **30-hour total**, with **two fresh paired R/O/F replicas still
+required**. There are **2/12 sealed complete comparison trajectories**:
+R (`trajectory-a21728014f03`, 1,035 acquisitions, 2.1876 active hours) and
+A1-off (`trajectory-c7fd8ae8be1c`, 1,025 acquisitions, 2.1391 hours).
+Counts can exceed 1,024 because acquisition finishes an episode. Both remain
+development evidence, not fresh confirmation or an established winner.
+
+The failed third trajectory is **A2-off**, unit `trajectory-cd2d3b8ecf9b`,
+saved at **306 acquisitions**, 1,064 fits, 19 completed episodes and 21 captured
+intervals in the incomplete current episode. Its inherited progress label `G`
+is not the scientific condition; frozen settings identify A2-off. Current
+episode is `train:7471015040039614985:43`, seed 7471015040039614985.
+
+Exact failure:
+`ControlSessionError: inference failed: ValueError: role context exceeds max_tokens; no silent truncation`.
+The learner's current-context input uses `dense_roles.prepare_conversation`,
+which rejects a processed multimodal request above **2,048 input tokens**.
+`models.render_context` bounds rendered history by characters, not the full
+tokenized system prompt, image placeholders and user request. The checkpoint
+contains 15 context entries (including the permanent task) and 13 superseded-
+guidance status entries. Coaching/history accumulation can thus exceed the
+separate input-token bound even though only four visual frames are retained.
+This is an engineering/context-budget failure, not evidence against A2 or FD.
+
+Read-only checks after reboot verified both sealed trajectory receipts and
+the latest parent/child transaction manifests and recovery-state checksums.
+No completion marker exists for the campaign; no report error was recorded.
+No tmux session remains. No source, prompt, cap or checkpoint was changed and
+no experiment was relaunched during diagnosis. A repair should preserve
+already accepted inputs and active instructions, inspect the saved overflowing
+case, and recheck live action latency before continuation. Changing the
+conditional representation or truncating instruction history is not silently
+authorized by this diagnostic entry. Preserve all existing seals, the
+30-hour authorization receipt and the mandatory two-replica scope.
+
+## Current: Two-Replica 30-Hour Resume Authorized (2026-12-07)
+
+The user has returned the node, requested **two fresh paired replicas**, and
+raised the **total cumulative active ceiling to 30 hours**. This supersedes
+the one-replica fallback and the historical pause/cap instructions below.
+Do not silently downgrade to one replica. All scientific settings, paired
+seeds, initialization and completed artifacts remain unchanged.
+
+Use the separately versioned operational launcher, not the original 24-hour
+entry point:
+`~/.venv/bin/python -u -m numerical_experiment.picar_current_context_budget --resume --clear-stop --offline`.
+Root remains `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Session remains `plan19-current-context`; check host tmux/progress before
+launching another worker. The new wrapper changes only the closing guard
+to 29 active hours, the displayed cap to 30, and the budget available to
+fresh allocation. Its allocation adapter requires two complete R/O/F seeds
+under the existing measured-cost safety margin; insufficient budget pauses
+resumably rather than selecting one. One hour remains reserved for closing.
+The original resolved configuration still records its historical 24-hour
+cap, preserving all unit identities and source fingerprints. The actual
+authorized controls, wrapper source and generated runner are published
+write-once under `reporting/budget30-two-replicas-v1`. Reporting displays
+the new cap and mandatory replica count from that separate receipt.
+
+Preflight: CUDA works on the RTX4070; frozen source fingerprints match;
+50 focused wrapper/campaign/report tests passed. Resume from the saved R
+development trajectory at 548/1,024, including its pending labeling stage.
+Do not repeat sealed initialization, readiness or baseline work. Prior
+cumulative charge was 3.8425 hours; the forecast for two fresh replicas
+remains provisionally 23--27 additional active hours, to be refined after
+the first complete trajectory. No larger data or architectural scope was
+authorized. Graceful stop remains the original `picar_current_context stop`
+command; the 15-minute `picar_current_context.live_report` heartbeat remains
+artifact-only. This entry will be updated after launch verification.
+
+**Launch verified:** the wrapper is running in `plan19-current-context:worker`
+and reattached to the original `trajectory-a21728014f03`, without creating a
+replacement unit. Progress reports `running`, a 30-hour ceiling and 12 planned
+trajectories. The 15-minute `:report` window has refreshed the notebook; no
+report error was recorded. Original config bytes and scientific hashes match
+the saved identity; published wrapper/runner hashes also verify. The launch
+added a conservative **600-second preparation allowance once** to the prior
+630.464-second support ledger (`--support-seconds 1230.4639122486115`);
+future resumes must preserve that cumulative value, not add it again. Startup
+and subsequent active runtime are charged automatically. Check current progress
+for the latest acquisition count, and never start a duplicate worker.
+The pending 22-interval labeling completed after restoration: the child
+advanced from 34 to 35 episodes and from 1,968 to 1,972 fits, with CUDA fitting
+active and no campaign/report error. This confirms resumed scientific work,
+not merely a live process waiting on recovery.
+
+## Current: Cleanly Paused At User Request (2026-12-07)
+
+This entry supersedes the running-status entry below. **Do not restart until
+the user returns the node.** The current-context worker acknowledged STOP,
+checkpointed and exited normally. The reporting heartbeat was then stopped.
+No experiment tmux session or CUDA compute application remains.
+
+Canonical campaign: `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Parent status is `paused`, cumulative charged active time **3.8425 hours**.
+Initialization, feature contract, full 24-episode readiness and the shared
+development baseline are complete and sealed. The first development trajectory
+is **R (Replay/EWC; no STM or FD)**, saved at **548/1,024 acquisitions**,
+1,968 fits and 34 finished episodes, with 22 captured intervals awaiting the
+current labeling stage. The inherited child progress calls the condition `G`;
+the unit's frozen settings correctly identify scientific condition `R`.
+No full comparison trajectory is complete yet; do not interpret partial
+development outcomes as a selected or confirmed winner.
+
+Active child: `units/trajectory-a21728014f03`. Both parent and child latest
+transaction manifests and recovery-state checksums were verified read-only
+after shutdown. The notebook's paused report was written without report error.
+STOP remains present. No scientific code or settings changed for this pause.
+
+**Remaining-time forecast:** the partial R trajectory consumed 3,697.65 seconds
+(1.027 hours), implying about 1.92 hours per full trajectory under a simple
+548-to-1,024 extrapolation. Allowing for the remaining evaluation panels,
+STM/FD cost and closing work, provisionally expect **17--20 additional active
+hours with one fresh paired R/O/F replica**, or **23--27 hours with the original
+two replicas**. These are planning ranges, not measured complete-trajectory
+costs. The one-replica fallback is already authorized; the existing selector
+chooses allocation from completed development timings before fresh assessment.
+Do not raise the cap or silently reduce trajectory lengths. There are
+**20.16 active hours left to the 24-hour ceiling**, including the one-hour
+closing reserve (19.16 hours before that reserve starts). The second fresh
+replica may therefore not fit. The machine progress forecast still contains
+the earlier provisional 14--20-hour range until a complete trajectory updates
+it; this measured partial-run estimate is newer. Reforecast after R completes.
+
+On a later user-authorized resume, verify no worker is alive, then use:
+`~/.venv/bin/python -u -m numerical_experiment.picar_current_context run --resume --clear-stop --offline --stage all`.
+The saved config restores the explicit optional model override. Resume the
+pending labeling/fit work; do not repeat data acquisition or refit sealed
+initialization. Restart the 15-minute reporting heartbeat if using tmux.
+
+## Current: Shared-Current-Context Repair Authorized And Started (2026-12-07)
+
+**Update: runtime repair VERIFIED; comparison still running.** All 24 live
+readiness episodes passed: 0/264 non-startup fallbacks, p95=.44729s,
+p99=.52521s, longest streak=0. The worker has moved to shared baseline
+evaluation and then the approved development/fresh comparison. Do not launch
+a duplicate. No online learning result is established by readiness.
+
+Sealed new initialization units: `distillation-187d2a245c5f` (60 epochs,
+selected epoch13; validation KL .283247), `selection-b8f477c46576`,
+`features-4345f3f8e3d8`, `initial_fit-77547213145e`, and
+`initial_archive-240db6a1c1d5` (3361 uniform contributions; diagonal relative
+error1.2543e-6; no initial pi decay). Contract `feature_contract-21aeb7b16154`
+matched 19 cold/warm histories exactly; readiness `readiness-7093cb79f2be`
+is sealed. These initialization assets must be used together, not mixed with
+the old feature representation/archive. The new campaign reconstructs its
+source dictionary from these units automatically on resume. Cumulative
+active charge at readiness completion was about2.67h of24h, including V4 once.
+
+The user requested implementation/execution of the smaller runtime repair.
+Plan19.md section 18 records the authorized changed representation; persistent
+cross-decision LSTM memory remains deferred (section 17). This entry supersedes
+the historical no-authorization statements below, but does not admit V4.
+
+New package: `numerical_experiment.picar_current_context`.
+New root: `cache/numerical_experiment/picar/phase3/current-context-fix12-v1`.
+Worker log: `cache/numerical_experiment/picar/phase3/current-context-fix12-v1-worker.log`.
+Host tmux session: `plan19-current-context`, launched with `--resume --stage all`.
+Do not start a duplicate worker. Inspect progress/log and host tmux first.
+The acceptance suite passed **360 tests**, including exact minibatch resume,
+uniform initial Fisher and cold/warm fake live/offline feature equivalence.
+Host CUDA is available on the RTX4070. Both coding agents have finished/closed.
+
+All 4,112 source histories passed read-only integrity/split checks: 3,361 train,
+751 validation, episode-disjoint, matching the accepted old training IDs.
+Source visual rows are retained; each history's last context row is broadcast
+across its visual frames. Refit the accepted fourfold student, regenerate head
+features, fit critics and build a new uniform rank64+diagonal initial Fisher.
+The old archive/online endpoints are not compatible initialization substitutes.
+The new live encoder uses one full current Qwen prefill, unchanged precision,
+all four visual frames and the same reset-per-window LSTM execution. No new
+teacher collection or persistent hidden-state implementation was started.
+
+The complete 24-episode readiness panel must pass the approved p95<=.95s,
+p99<1s, fallback<=1% and streak guards before renewed development/fresh
+learning. The incompatible old-weight reevaluation block is omitted. Existing
+Fix12 R/O/F development/fresh selection rules and the 24h cumulative cap/1h
+reserve remain. Prior V4's 1.693h is carried once, plus 630.464s implementation
+support at launch; subsequent active time is checkpointed by the new campaign.
+
+Resume, only after checking no worker is alive:
+`~/.venv/bin/python -u -m numerical_experiment.picar_current_context run --resume --clear-stop --offline --stage all`.
+The saved orchestration config recovers the explicit optional local model
+override; a fresh clone still uses the declared default model download.
+Graceful halt: `~/.venv/bin/python -m numerical_experiment.picar_current_context stop`.
+Artifact-only report: `~/.venv/bin/python -m numerical_experiment.picar_current_context report`.
+The report heartbeat module uses a 15-minute interval; notebook updates after
+sealed units also remain active. Notebook content is a new tagged section,
+preserving the old failed-gate plots and earlier science unchanged.
+
+## Current: Fix 12 Held At Failed Runtime Gate (2026-12-07)
+
+**Do not resume learning.** V4 is cleanly stopped and records
+`engineering_review_required`; STOP remains. No comparative learning or new
+initialization has run. The 24-hour cap was not exhausted; the primary runtime
+cannot satisfy its declared gate. All agents and GPU probe jobs have exited.
+
+**Deferred recurrent-memory debt:** the user requested documentation, not an
+architecture change. The LSTM is recurrent within its four-frame token stream
+but resets hidden/cell state between decisions. Plan19.md section 17 records
+persistent-state execution and replay implications. With the currently frozen
+recurrent model/projections, head-only replay could still sample individual
+transitions using versioned current/next recurrent features. Sequence warmup
+and state-staleness handling become necessary considerations if recurrent
+weights also change. No implementation or new experiment is authorized here.
+
+Canonical root:
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v4`.
+Worker log: `cache/numerical_experiment/picar/phase3/fix12-v4-worker.log`.
+The source implementation passed 276 tests and exact numerical comparison
+(19 histories x 7 weight states; every measured error zero). The live timing
+attempt was stopped after 8 completed episodes plus a saved partial episode:
+23/119 non-startup fallbacks, p95 1.073s, p99 1.142s, longest streak 11.
+`readiness_failure-*` is a separately sealed artifact-only early-failure
+reduction. The original `readiness-*` attempt remains incomplete; do not mark
+it complete or discard its recovery state. The notebook exposes this clearly.
+
+Final closeout tests cover 278 cases, including reporting of the derived
+failure/recordings. Runtime architecture/calibration/selection code is written,
+but its learning stages were never admitted. Original Fix10 initialization,
+all six Fix11 endpoints and completed V1/V3 diagnostics are preserved.
+
+Final ledger: **1.693 active hours** (about 1.7h), including implementation,
+failed probes and diagnostic closeout once. Verified no tmux sessions, Fix12
+worker/profiler processes or CUDA compute applications remain. The notebook
+validates, its concise readiness figure was visually inspected, and its
+gallery contains eight saved video links. `git diff --check` is clean.
+
+See plan19.md section 15 for the measured next alternative: keep four visual
+frames but evaluate current language/action context once per action. On eight
+available high-latency accepted-policy histories, its isolated cold timing was
+.36--.57s. It changes the conditional representation and requires user-approved
+planning plus renewed student/head fitting and uniform initial Fisher before
+learning. Existing 4x `features_raw` token streams can potentially supply the
+new inputs without new Qwen teacher collection. Do not silently reuse the old
+archive or claim a pure old-endpoint runtime comparison after that change.
+
+The user has now approved p95 <= 0.95s, conditional on a complete 24-episode
+panel passing all other checks. This does not unblock V4: p99/fallback and
+consecutive-fallback requirements also failed. No representation change or
+refit was authorized; see plan19.md section 16. The latest batching probe failed
+the predeclared BF16-aware numerical criteria too. Both probe artifacts include
+their producer and are linked in the plan. No rejected candidate is accepted.
+
+The active ledger began **2026-12-07 15:44:22 UTC**, with no borrowing interval
+in this turn. Final diagnostic closeout updates its cumulative charge once.
+Do not sum V1/V3 charged totals on top of elapsed support; those were already
+carried into V4. Current source now includes the artifact-only failure sealer,
+so do not force-resume V4 with a mismatched frozen source fingerprint. Any
+scientific continuation needs a new explicit version and the agreed repair.
+
+## Current: Fix 12 V4 Acceptance Being Prepared (2026-12-07)
+
+V4 has now launched in tmux `plan19-fix12` with `--stage all`. Its own
+compatibility and sustained-readiness gates prevent premature learning. The
+acceptance suite passed **276 tests**. Log:
+`cache/numerical_experiment/picar/phase3/fix12-v4-worker.log`.
+The new calibration module/tests are integrated and all subagents are closed.
+Read progress/log before resuming and do not duplicate the worker. The
+report-only heartbeat can use the new default V4 root after running status
+is published; an old report process may still point to V3, so inspect it.
+
+V3 stopped normally at `engineering_review_required`: populated causal KV
+reuse failed the fixed numerical tests. Its four completed units are sealed;
+no live episode or learning ran. Do not resume it or loosen its limits. The
+largest actor discrepancy was .854, local Fisher diagonal relative error .143.
+An isolated longer-suffix guard did not repair that candidate.
+
+V4 uses **full serial language prefills, no KV reuse**, exact frozen weight
+memoization and the checkpoint successor-race fix. A new fixed-grid vision
+CUDA graph retains the original numerical operations and matched three saved
+images bitwise, with about .018s vision time. Late encoder probes were .75--.80s
+before full capture/coaching overhead, so sustained readiness is still required.
+The absolute 1e-5 feature gate is restored. Planned root is
+`cache/numerical_experiment/picar/phase3/action-delivery-fix12-v4`.
+
+Additional pre-learning campaign repairs are listed in plan19.md section 14.
+The bounded calibration implementation is complete; parent owns integration.
+All agents are closed. Temporary GPU profiling sessions have exited.
+Keep charging support from **15:44:22 UTC** once; new V4 support includes all
+V1/V3/engineering costs, not their sum plus elapsed wall time. No node borrowing
+has occurred. Retain the 24h total cap / 1h closing reserve.
+
+## Current: Fix 12 V3 Engineering Readiness Pending (2026-12-07)
+
+V3 is now launched in tmux `plan19-fix12` with `--stage all`; its internal
+parity/readiness gates prevent learning unless both pass. Log:
+`cache/numerical_experiment/picar/phase3/fix12-v3-worker.log`. The first launch
+charged **3337 support seconds** for all earlier work once. The acceptance
+suite passed **240 tests**. A running worker must not be duplicated. Report
+updates occur after sealed units; the reporting heartbeat can be run separately
+with `python -m numerical_experiment.picar_action_delivery.live_report`.
+
+V1 is cleanly paused, STOP retained, at about .405 charged hours. Its four
+completed units and failed live-readiness evidence are preserved. No learning
+has run. V2 was an engineering candidate only, not a launched campaign.
+
+Current code targets `cache/numerical_experiment/picar/phase3/action-delivery-fix12-v3`.
+It repairs the snapshot successor race and tests mathematically equivalent
+causal KV reuse plus exact frozen dequantization caching. Refer to plan19.md
+section 13 for the fixed BF16/likelihood/Fisher compatibility tolerances. The
+new parity test explicitly exercises populated caches and late V1 histories.
+Do not use the rejected batching/concurrency/graph/pruned-MLP paths in learning.
+
+The active work ledger began **2026-12-07 15:44:22 UTC**. No borrowing interval
+has occurred during this turn. At first V3 launch, pass elapsed support seconds
+from that timestamp, including implementation, V1 and all probes once. Do not
+add V1's .405h a second time. The 24h total ceiling / 1h reserve are unchanged.
+The full runner performs parity and the full 24-episode check first, and
+advances only if both pass. Inspect the latest log/status
+before starting and never duplicate a live worker. Preserve all source assets.
+
+## Current: Fix 12 V1 Audit And Readiness Launched (2026-12-07)
+
+The authorized worker is in tmux `plan19-fix12`, launched with `--stage readiness`.
+Canonical root: `cache/numerical_experiment/picar/phase3/action-delivery-fix12-v1`.
+Append-only log: `cache/numerical_experiment/picar/phase3/fix12-v1-worker.log`.
+Do not duplicate it. The worker stops after audit/coaching/parity/readiness;
+the remaining stages need `--resume --stage all` after readiness passes.
+
+Implementation and preliminary GPU probes are charged through the launch's
+support ledger, measured from the start of this active turn. The 24h total
+cap / 1h closing reserve apply. All non-report scientific code is frozen;
+reporting-only work may continue without changing the scientific fingerprint.
+The initial integration suite passed 156 tests. The exact serial shared-vision
+candidate preserves source features on tested histories; batched language
+inference was rejected for parity/margin. Sustained readiness is pending.
+
+Continuation uses the same explicit optional model-path override recorded in
+the orchestration config, `--offline --resume --clear-stop --stage all`, via
+`~/.venv/bin/python -u -m numerical_experiment.picar_action_delivery`.
+Read status/last log before doing so. CLI `stop` requests a graceful checkpoint;
+`report` refreshes the artifact-only notebook. Source model defaults still
+download the pinned model into project cache when no override is supplied.
+Preserve every completed Fix 10/11/12 unit and `mathematical_overview.ipynb`.
+
+## Current: Fix 12 Authorized, Implementation In Progress (2026-12-07)
+
+The user authorized full Fix 12 execution with parallel agents and the proposed
+24-active-hour cap. New code lives in `numerical_experiment/picar_action_delivery`;
+planned root is `cache/numerical_experiment/picar/phase3/action-delivery-fix12-v1`.
+The parent owns encoder/campaign/GPU work; two bounded agents own artifact
+audit/reporting and geometric-coach/video components. No Fix 12 learning has
+started. First establish full-window numerical parity and sustained action
+delivery. Initialization defaults to the sealed Fix 10 pre-online snapshot.
+
+## Current: Fix 11 Complete; Fix 12 Drafted For Review (2026-12-07)
+
+The sealed Fix 11 orchestration reports `completed`, with all eleven learning
+trajectories and the final audit finished at about **15.808 active hours**.
+The running/paused entries below are historical; do not resume that campaign.
+Its canonical root remains
+`cache/numerical_experiment/picar/phase3/stm-shape-fix11-v2`.
+
+User inspection exposed systematic stops in the recordings. Artifact/code
+review found that "Startup / fallback action" is a misleading video label,
+not delivered coaching: the controller forces neutral drive for pending or
+expired inference. In 60 selected evaluation videos, 71--75% of non-startup
+intervals used fallback. Later-episode inference commonly exceeded the
+one-second deadline. These are selected-video diagnostics, not a full-campaign
+estimate, and they do not establish that the student learned to stop.
+
+The user requested a new sub-phase draft. **Phase 3 Fix 12: Reliable Action
+Delivery And Renewed Learning Comparison** is appended to `plan19.md` for
+review only. No Fix 12 implementation or experiment has started. Its proposed
+24-hour ceiling is not execution authorization. Follow its artifact audit,
+semantics-preserving runtime repair, sustained readiness, frozen-checkpoint
+evaluation and renewed development/fresh comparison in order after approval.
+The FD-free STM base will be selected independently rather than inheriting
+H2 automatically. Preserve all prior scientific artifacts and source behavior.
+
+This drafting turn changed only the plan and this handoff. The results notebook
+was not regenerated; its Fix 10/11 summaries and collapsed recording galleries
+from the prior reporting task remain in place. Leave the theory notebook alone.
+
+## Current: Fix 11 Second-Seed Assessment Running Again (2026-12-06)
+
+The user explicitly requested resumption, superseding the pause below. No
+worker survived and the GPU was available. Reverified the saved orchestration
+and partial-trajectory transaction identities listed below, including manifest,
+configuration, recovery-state and compact-history hashes. All 16 sealed units
+validated; frozen scientific source fingerprints match. No completed path or
+selection was changed.
+
+Restarted `plan19-fix11` with the unchanged V2
+`--resume --clear-stop --offline` command and append-only worker log. Restarted
+`plan19-report-fix11` after the campaign published running status, so the report
+helper would not exit on the old paused status. Both workers are live; GPU
+startup and notebook refresh succeeded, with no reported error.
+
+The second-seed F-off trajectory resumed at 614 acquisitions / 448 fitting
+events and advanced to **626 acquisitions, 28 episodes and 468 fitting events**,
+with finite data NLL. Eight of 11 trajectories remain sealed; the rest of this
+path, second-seed H2 and second-seed R will run automatically before the final
+audit and closeout. Charged time was about **12.437 active hours** at verification;
+the borrowing interval was not charged. The updated **3--4 remaining active
+hours** estimate below remains the appropriate rough forecast, not the stale
+root forecast. The 24h ceiling / 23h closing reserve are unchanged. Do not
+duplicate a live worker or re-charge earlier support work.
+
+## Current: Fix 11 Gracefully Paused For Node Borrowing (2026-12-06)
+
+The user requested a clean halt. The stop request was honored normally; the
+campaign reports **paused**, the experiment worker exited and GPU compute
+memory was released. The report helper published the paused notebook and then
+exited. Keep `STOP` until a later explicit resume request. Do not restart now.
+
+All five development paths and all three first-seed assessment paths are sealed:
+**8 of 11 planned trajectories**, with 16 completed units. The second-seed
+assessment runs in reverse order. Its **F-off / H2-shape** trajectory is saved
+at **614 acquisitions, 27 episodes and 448 fitting events**; the H2 and R paths
+for that seed have not started. Selection remains H2; no recipe or scientific
+source changed during the stop.
+
+Verified the canonical orchestration recovery transaction
+`2fc0b15cce0d4100914810a7f64992f6` and active trajectory recovery transaction
+`8e1a2ae57fd549d58d42863b8669c99d` in
+`units/trajectory-c09cb1b30247`: configuration, manifest, recovery-payload hashes
+and all compact-history references passed. Scientific source hashes still match
+the frozen V2 configuration. The artifact-only reader validated all 16 sealed
+units and the one pending path. The committed charged ledger is
+**12.3946565 active hours**, including **.6615466 hours** on the partial path.
+Do not charge the borrowing interval.
+
+Updated remaining estimate: **3--4 active compute hours**, including startup,
+the remainder of F-off, two full assessment paths and final audit/reporting.
+The first-seed assessment paths took 1.249h (R), 1.275h (H2) and 1.361h (F-off),
+giving a central remaining path estimate of about 3.22h before closeout overhead.
+The root's old 7.44--10.51h forecast was saved after development and is stale;
+do not present it as the current remaining estimate. The original 24h ceiling
+and 23h closing-reserve guard are unchanged.
+
+After the user authorizes resumption, use the existing V2 command below with
+`--resume --clear-stop --offline`; verify no live worker first. Recreate
+`plan19-fix11` and `plan19-report-fix11` with the same append-only logs. Preserve
+all completed units and reuse the interrupted path's saved state.
+
+## Current: Fix 11 Fresh Assessment Resumed (2026-12-06)
+
+The user requested resumption after a node interruption. No experiment or report
+worker survived. Scientific source hashes match the frozen V2 configuration;
+the artifact-only reader verified 12 sealed units and one incomplete trajectory.
+All five development paths are complete. The sealed selection chose **H2**
+(rank-two STM on the actor and both critics, scalar outputs capped at rank one)
+for the fresh **R / H2 / F-off** comparison on two online seeds. Do not reselect
+using fresh outcomes or restart completed development paths.
+
+Before launch, the orchestration recovery transaction
+`6acb8924a65e41cc8bc1b872787cfe1e` and interrupted assessment transaction
+`ab2c96804a314f7eaa1d49d910ad6f36` passed configuration, manifest and payload
+checksum checks. Compact history references also verified. The assessment
+checkpoint preserved 510 acquisitions, 22 episodes and 356 fitting events.
+
+Both detached sessions are live again: `plan19-fix11` and
+`plan19-report-fix11`, using the unchanged V2 resume command and append-only
+logs documented below. GPU startup succeeded; the first fresh R path advanced
+to 514 acquisitions, 23 episodes and 372 fitting events, with finite data NLL
+and no reported error. The notebook refreshes every 30 seconds and retains the
+reporting-only condition key / descriptive legend improvements. No scientific
+code, recipe or completed artifact changed for this restart.
+
+At that verification, charged work was about **8.074 active hours**. Five of
+11 planned trajectories were sealed; the first of six fresh paths was underway.
+The saved remaining forecast is **7.44--10.51 active hours**, based on observed
+complete-path cost, not a newly measured endpoint forecast. The unchanged
+24-hour ceiling / 23-hour closing-reserve guard still apply. Do not charge the
+node's idle/borrowed time or duplicate either live worker.
+
+## Current: Fix 11 V2 Learning Verified (2026-12-05)
+
+Both detached workers are live. The full V2 software unit passed **137 tests**.
+Software, reuse, calibration, resource and shared development-baseline units
+are sealed. The baseline contains eight unassisted episodes each for Initial A
+and Final A. The first development path is **R (Replay/EWC, no STM)**; at the
+latest check it had 91 acquired physical intervals, three training episodes
+and 48 fitting events, around .585 cumulative active hours. Losses were finite
+and the EWC proposal effect/post-step penalty were nonzero. The initial archive
+is being used. No trajectory has completed and no learning-effect conclusion
+is justified yet.
+
+The canonical V2 root/commands and worker names are immediately below. Its
+scientific source hashes match the frozen configuration. The artifact-only
+reader validated five sealed units and one incomplete trajectory. The notebook
+refreshes every 30 seconds; the reporting-only condition/baseline-count label
+improvement passed all 53 report tests. Do not duplicate the active worker.
+The worker will perform the remaining development conditions, bounded
+correction/selection and fresh R/F/F-off comparisons automatically.
+
+## Current: Fix 11 V2 Survey Launched (2026-12-05)
+
+The authorized Fix11 campaign is in detached `plan19-fix11`; its artifact-only
+refresher is `plan19-report-fix11`. Canonical root is now
+`cache/numerical_experiment/picar/phase3/stm-shape-fix11-v2`. Worker/report logs
+are `phase3/fix11-v2-worker.log` and `phase3/fix11-v2-report.log`.
+V1 remains a preserved resource-only pilot; no online trajectories ran there.
+V2 corrects one operational resume edge case: a previously admitted optional
+retention correction must remain included even if resumption occurs after its
+original admission-time budget threshold. It does not alter learning equations,
+data, condition grid or the 24-hour total allowance.
+
+All actual V1 work and prior implementation are included once in V2's initial
+cumulative support charge. Read V2's ledger; do not add V1 time again.
+Focused integration passed 131 tests before this small correction; its new
+regression and the selection/evaluation tests passed, and the full software
+acceptance runs again inside V2 before GPU work. H1 update/RNG parity and
+all source LTM/Fisher checks passed. All three bounded Sol agents finished.
+
+V1 measured warm inference about .26s (1.10s first call), Qwen scoring about
+1.41s, head fits .010--.045s, retirement .010--.012s, peak allocated GPU memory
+6.95 GB. Its training-only cached strength selection was R=0, A1=3.035738,
+A2/H1=12.142952, H2=48.571808; V2 repeats this small check deterministically.
+The first full trajectory refines the end-to-end forecast.
+
+Continuation from the checkout:
+
+```bash
+~/.venv/bin/python -u -m numerical_experiment.picar_stm_shape \
+  --resume --clear-stop --offline
+```
+
+Do not duplicate a live worker. Graceful pause is
+`~/.venv/bin/python -m numerical_experiment.picar_stm_shape stop`.
+The shared post-initialization snapshot stays read-only; the original Fix10
+completion below is historical, not an instruction to stop Fix11.
+
+## Current: Fix 11 Authorized, Implementation In Progress (2026-12-05)
+
+The user authorized full execution of **Phase 3 Fix 11**, including parallel
+Sol agents and its 24-active-hour ceiling. Fix 10 remains completed and sealed;
+reuse its pre-online initialization, never its trained endpoint. New code:
+`numerical_experiment/picar_stm_shape`; intended run root:
+`cache/numerical_experiment/picar/phase3/stm-shape-fix11-v1`.
+Five development shapes R/H1/A1/A2/H2 retain the same 4,193 dense LTM head
+coordinates and rank-64 archive; STM has 0/455/135/270/884 parameters.
+Fresh comparisons are R, the selected FD shape, and its matched FD-off ablation
+on two online seeds, subject to the explicit budget fallback in the plan.
+
+Implementation and CPU acceptance are in progress. No Fix11 campaign has
+started yet. Actual source restoration already verified the five parameter
+counts and bitwise-equal initial Fisher diagonals on all 3,361 source training
+histories. GPU works outside the tool sandbox; use `~/.venv/bin/python`.
+Bounded agents own model/learner/calibration, compact storage/reuse, and
+reporting respectively. The main agent owns scheduler/trajectory integration.
+Do not duplicate workers or mutate old artifacts. Later entries will record
+the launch, exact continuation command and verified progress.
+
 ## Current: Fix 10 Complete And Audited (2026-12-04)
 
 **No further compute is required for the authorized Fix10 scope.** The root
