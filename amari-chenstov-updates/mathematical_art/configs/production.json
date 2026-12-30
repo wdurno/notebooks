@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "seed": 25001,
+  "duration": 20,
+  "updates": 1000,
+  "episodes": 32,
+  "validation": 128,
+  "adapter_updates": 240,
+  "probe_count": 512,
+  "replicas": 13,
+  "sde_ensemble": 256,
+  "sde_steps": 1920,
+  "teacher_ticks": 420,
+  "teacher_batch": 32,
+  "active_hours": 10,
+  "reserve_hours": 1,
+  "disk_gib": 20
+}

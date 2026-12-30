@@ -54,7 +54,7 @@ remains open.
 
 ### New study reports
 
-New studies use `mnist_experiment/plan<N>_results.ipynb` as their canonical
+New MNIST studies use `mnist_experiment/plan<N>_results.ipynb` as their canonical
 report path, directly beside the corresponding plan. Reports are created during
 implementation and show progress near the top; historical notebooks keep their
 existing names.
@@ -67,6 +67,7 @@ Robotics studies follow the same naming convention under
 | Paired diagonal Fisher updates | [Plan 16](mnist_experiment/plan16.md) | [Plan 16 results](mnist_experiment/plan16_results.ipynb) | Completed; acquisition/retention trade-off |
 | Observation-clock adaptive pi | [Plan 17](mnist_experiment/plan17.md) | [Plan 17 results](mnist_experiment/plan17_results.ipynb) | Phases 0--7 complete; modest velocity-Kalman tracking gains, discrepancy rule worse |
 | Continual PiCar learning | [Plan 19](numerical_experiment/picar/plan19.md) | `numerical_experiment/picar/plan19_results.ipynb` (created during implementation) | Draft for review |
+| Crosswind: Fisher geometry in motion | [Plan 25](mathematical_art/plan25.md) | [Plan 25 gallery and results](mathematical_art/plan25_results.ipynb) | Films and interactive viewer |
 
 ### Files and directories
 
@@ -77,6 +78,8 @@ Robotics studies follow the same naming convention under
   notebooks.
 - `numerical_experiment/picar/`: simulated robotics studies sharing interfaces
   with future physical PiCar demonstrations.
+- `mathematical_art/`: scientific films and interactive visualizations, with
+  their plans and reporting notebooks.
 - `src/`: shared estimators, matrix representations, controllers, and artifact
   handling.
 - `test/`: deterministic unit and integration tests.

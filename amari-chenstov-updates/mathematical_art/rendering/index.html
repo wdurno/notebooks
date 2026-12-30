@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/build/three.module.min.js","three/addons/":"/vendor/examples/jsm/"}}</script>
+  <title>Crosswind</title>
+</head>
+<body>
+  <main>
+    <article id="portrait" aria-label="Crosswind scene">
+      <div id="world" role="img" aria-label="Three-dimensional policy surface and recorded trajectories"></div>
+      <header id="heading">
+        <div class="eyebrow" id="kicker">Crosswind <span></span> Fisher geometry</div>
+        <h1 id="title"></h1>
+        <p id="subtitle"></p>
+        <p id="caption" hidden></p>
+      </header>
+      <div id="projection"></div>
+      <div id="legend" aria-label="Trajectory legend"></div>
+      <section id="flight" aria-label="Recorded gameplay">
+        <header><span class="eyebrow">Crosswind / replay</span><span id="flight-score"></span></header>
+        <canvas id="inset" aria-label="Recorded glider and ring positions" role="img"></canvas>
+        <p id="flight-label"></p>
+      </section>
+      <footer id="folio"><span id="foot-label">Policy trajectories</span><span id="film-time"></span></footer>
+      <p id="error" role="alert" hidden></p>
+    </article>
+    <section id="controls" aria-label="Playback and camera">
+      <div class="transport">
+        <button id="play" title="Play" aria-label="Play"></button>
+        <button id="prev" title="Previous sample" aria-label="Previous sample"></button>
+        <input id="scrub" aria-label="Scrub film" type="range" min="0" max="10000" value="0">
+        <button id="next" title="Next sample" aria-label="Next sample"></button>
+        <output id="position" for="scrub"></output>
+      </div>
+      <div class="options">
+        <div class="segment" role="group" aria-label="Camera mode">
+          <button data-camera="free" aria-pressed="false">Free</button>
+          <button data-camera="fixed" aria-pressed="false">Fixed</button>
+          <button data-camera="cinematic" aria-pressed="true">Cinema</button>
+        </div>
+        <button id="reset" title="Reset camera" aria-label="Reset camera"></button>
+        <details id="layers"><summary title="Visible layers" aria-label="Visible layers"></summary>
+          <div id="layer-options">
+            <label><input type="checkbox" data-layer="sheet" checked> Sheet</label>
+            <label><input type="checkbox" data-layer="replicas" checked> Replicas</label>
+            <label><input type="checkbox" data-layer="contour" checked> Contour</label>
+            <label><input type="checkbox" data-layer="labels" checked> Labels</label>
+            <label><input type="checkbox" data-layer="captions" checked> Captions</label>
+            <label><input type="checkbox" data-layer="samples"> Sample steps</label>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section id="description" aria-label="About this demonstration"></section>
+  </main>
+  <script type="module" src="/assets/viewer.js"></script>
+</body>
+</html>
