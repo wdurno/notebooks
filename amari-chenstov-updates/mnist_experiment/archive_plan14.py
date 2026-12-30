@@ -83,12 +83,12 @@ def read_checked_json(path):
     return wrapped["payload"]
 
 
-def safe_name(name):
+def safe_name(name, data=DATA):
     if not isinstance(name, str):
         raise RuntimeError("archive paths must be strings")
     path = PurePosixPath(name)
     if (path.is_absolute() or ".." in path.parts
-            or path.as_posix() != name or not path.is_relative_to(DATA.as_posix())):
+            or path.as_posix() != name or not path.is_relative_to(data.as_posix())):
         raise RuntimeError(f"unsafe or out-of-scope archive path: {name!r}")
     return Path(name)
 
@@ -147,9 +147,11 @@ def exclusive_lock(path, *, create=True):
 
 
 @contextlib.contextmanager
-def source_locks(repo):
+def source_locks(repo, data=DATA):
     with contextlib.ExitStack() as stack:
-        for path in sorted((repo / DATA).rglob(".run.lock")):
+        for path in sorted((repo / data).rglob("*.lock")):
+            if path.is_symlink() or not path.is_file():
+                raise RuntimeError(f"invalid lock file: {path}")
             stack.enter_context(exclusive_lock(path, create=False))
         yield
 
@@ -168,12 +170,18 @@ def file_record(repo, path):
             "inode": value.st_ino, "device": value.st_dev}
 
 
-def inventory(repo):
-    root = repo / DATA
-    if root.is_symlink() or not root.is_dir():
-        raise RuntimeError("Plan 14 data root is missing, not a directory, or is a symlink")
+def inventory(repo, data=DATA):
+    root = repo / data
+    if root.is_symlink() or not (root.is_dir() or (data != DATA and root.is_file())):
+        raise RuntimeError(f"missing or unsafe archive source: {data}")
     result = [file_record(repo, root)]
-    for directory, directories, files in os.walk(root, followlinks=False):
+    if root.is_file():
+        return result
+
+    def fail(error):
+        raise error
+
+    for directory, directories, files in os.walk(root, followlinks=False, onerror=fail):
         directories.sort()
         files.sort()
         for name in directories + files:
@@ -181,8 +189,8 @@ def inventory(repo):
     return sorted(result, key=lambda entry: entry["path"])
 
 
-def check_source(repo, entry, *, identity=True):
-    path = repo / safe_name(entry["path"])
+def check_source(repo, entry, *, identity=True, data=DATA):
+    path = repo / safe_name(entry["path"], data)
     current = file_record(repo, path)
     keys = ("kind", "size", "mode", "mtime_ns")
     if identity:
@@ -192,22 +200,23 @@ def check_source(repo, entry, *, identity=True):
 
 
 def check_tree(repo, manifest, *, missing_ok=False, identity=True):
-    root = repo / DATA
+    data = Path(manifest["data_root"])
+    root = repo / data
     if root.is_symlink():
-        raise RuntimeError("Plan 14 data root is a symlink")
+        raise RuntimeError("data root is a symlink")
     if missing_ok and not root.exists():
         return
-    current = {entry["path"]: entry for entry in inventory(repo)}
+    current = {entry["path"]: entry for entry in inventory(repo, data)}
     expected = {entry["path"]: entry for entry in manifest["entries"]}
     if current.keys() - expected.keys() or (not missing_ok and expected.keys() - current.keys()):
         raise RuntimeError("source tree gained or lost entries; refusing to continue")
     for name, entry in current.items():
         if entry["kind"] == "file":
-            check_source(repo, expected[name], identity=identity)
+            check_source(repo, expected[name], identity=identity, data=data)
 
 
-def make_manifest(repo, guard, shard_bytes, threads):
-    entries = inventory(repo)
+def make_manifest(repo, guard, shard_bytes, threads, data=DATA):
+    entries = inventory(repo, data)
     shards, start, size = [], 0, 0
     for index, entry in enumerate(entries):
         cost = entry["size"] + 2048
@@ -220,19 +229,21 @@ def make_manifest(repo, guard, shard_bytes, threads):
                             capture_output=True, text=True)
     return {"schema": SCHEMA, "archive_id": uuid.uuid4().hex,
             "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-            "data_root": DATA.as_posix(), "mount_uuid": guard.uuid,
+            "data_root": data.as_posix(), "mount_uuid": guard.uuid,
             "git_commit": commit.stdout.strip() if commit.returncode == 0 else None,
             "compression": {"codec": "zstd", "level": 1, "threads": threads},
             "entries": entries, "shards": shards}
 
 
-def load_manifest(destination):
+def load_manifest(destination, data=DATA):
     manifest = read_checked_json(destination / "manifest.json")
-    if manifest.get("schema") != SCHEMA or manifest.get("data_root") != DATA.as_posix():
+    if manifest.get("schema") != SCHEMA or manifest.get("data_root") != data.as_posix():
         raise RuntimeError("incompatible archive manifest")
+    if uuid.UUID(hex=manifest["archive_id"]).hex != manifest["archive_id"]:
+        raise RuntimeError("invalid archive ID")
     names = set()
     for entry in manifest["entries"]:
-        safe_name(entry["path"])
+        safe_name(entry["path"], data)
         if entry["path"] in names or entry["kind"] not in ("dir", "file") or entry["size"] < 0:
             raise RuntimeError("invalid or duplicated inventory entry")
         names.add(entry["path"])
@@ -299,6 +310,7 @@ def compressor(command, **kwargs):
 
 
 def build_shard(repo, destination, manifest, index, guard):
+    data = Path(manifest["data_root"])
     archive, _ = shard_paths(destination, index)
     temporary = archive.with_name(archive.name + ".partial")
     entries = shard_entries(manifest, index)
@@ -312,7 +324,7 @@ def build_shard(repo, destination, manifest, index, guard):
             with tarfile.open(fileobj=process.stdin, mode="w|", format=tarfile.PAX_FORMAT) as tar:
                 for entry in entries:
                     guard.check()
-                    check_source(repo, entry)
+                    check_source(repo, entry, data=data)
                     info = tarfile.TarInfo(entry["path"])
                     info.mode = entry["mode"]
                     info.mtime = entry["mtime_ns"] / 1e9
@@ -322,7 +334,7 @@ def build_shard(repo, destination, manifest, index, guard):
                         with (repo / entry["path"]).open("rb") as source:
                             reader = HashingReader(source)
                             tar.addfile(info, reader)
-                        check_source(repo, entry)
+                        check_source(repo, entry, data=data)
                         digests.append(reader.digest.hexdigest())
                     else:
                         tar.addfile(info)
@@ -349,6 +361,7 @@ def safe_parents(root, relative):
 
 
 def read_shard(destination, manifest, index, receipt, guard, *, staging=None):
+    data = Path(manifest["data_root"])
     archive, _ = shard_paths(destination, index)
     entries = shard_entries(manifest, index)
     command = ["zstd", "-q", "-d", "-c", str(archive)]
@@ -362,7 +375,7 @@ def read_shard(destination, manifest, index, receipt, guard, *, staging=None):
                         or (entry["kind"] == "dir" and not member.isdir())
                         or (entry["kind"] == "file" and not member.isreg())):
                     raise RuntimeError("archive member differs from inventory")
-                relative = safe_name(member.name.rstrip("/"))
+                relative = safe_name(member.name.rstrip("/"), data)
                 target = staging / relative if staging is not None else None
                 if target is not None:
                     safe_parents(staging, relative)
@@ -436,11 +449,11 @@ def verify(destination, manifest, guard):
         log(f"Verified shard {index + 1}/{len(manifest['shards'])}")
 
 
-def archive(repo, destination, guard, *, resume=False, shard_bytes=4 * GIB, threads=2):
+def archive(repo, destination, guard, *, resume=False, shard_bytes=4 * GIB, threads=2, data=DATA):
     if (destination / "manifest.json").exists():
         if not resume:
             raise RuntimeError("archive already exists; use --resume")
-        manifest = load_manifest(destination)
+        manifest = load_manifest(destination, data)
         if manifest["mount_uuid"] != guard.uuid:
             raise RuntimeError("wrong destination drive")
     else:
@@ -449,7 +462,7 @@ def archive(repo, destination, guard, *, resume=False, shard_bytes=4 * GIB, thre
             initial_partial.unlink()
         if any(path.name != ".archive.lock" for path in destination.iterdir()):
             raise RuntimeError("new archive directory must be empty")
-        manifest = make_manifest(repo, guard, shard_bytes, threads)
+        manifest = make_manifest(repo, guard, shard_bytes, threads, data)
         total = sum(entry["size"] for entry in manifest["entries"])
         if shutil.disk_usage(destination).free < total * 1.03 + GIB:
             raise RuntimeError("backup needs conservative uncompressed-size capacity plus reserve")
@@ -486,7 +499,9 @@ def archive(repo, destination, guard, *, resume=False, shard_bytes=4 * GIB, thre
     return manifest
 
 
-def prune(repo, destination, manifest, guard):
+def prune(repo, destination, manifest, guard, *, data=DATA):
+    if manifest["data_root"] != data.as_posix():
+        raise RuntimeError("prune scope differs from archive")
     # A fresh, full readback precedes the first deletion, including on resume.
     verify(destination, manifest, guard)
     check_tree(repo, manifest, missing_ok=True, identity=False)
@@ -496,35 +511,37 @@ def prune(repo, destination, manifest, guard):
             if entry["kind"] != "file":
                 continue
             guard.check()
-            path = repo / safe_name(entry["path"])
+            path = repo / safe_name(entry["path"], data)
             if not path.exists():
                 continue
-            check_source(repo, entry, identity=False)
+            check_source(repo, entry, identity=False, data=data)
             before = file_record(repo, path)
             if digest_file(path) != digest:
                 raise RuntimeError(f"source content changed; not deleting {entry['path']}")
             guard.check()
-            check_source(repo, before)
+            check_source(repo, before, data=data)
             path.unlink()
         log(f"Primary removal progress {index + 1}/{len(manifest['shards'])} shards")
     directories = [entry for entry in manifest["entries"] if entry["kind"] == "dir"]
     for entry in sorted(directories, key=lambda entry: len(Path(entry["path"]).parts), reverse=True):
         guard.check()
-        path = repo / safe_name(entry["path"])
+        path = repo / safe_name(entry["path"], data)
         if path.exists():
             path.rmdir()
-    sync_directory((repo / DATA).parent)
+    sync_directory((repo / data).parent)
     guard.check(force=True)
     write_json(destination / "PRIMARY_REMOVED", {"archive_id": manifest["archive_id"]})
-    log("Plan 14 data removed from primary. Code, notebooks, datasets, and other experiments remain.")
+    log(f"Removed verified primary data: {data}")
 
 
-def restore(repo, destination, manifest, guard, *, resume=False):
+def restore(repo, destination, manifest, guard, *, resume=False, data=DATA):
+    if manifest["data_root"] != data.as_posix():
+        raise RuntimeError("restore scope differs from archive")
     check_seal(destination, manifest)
-    final = repo / DATA
+    final = repo / data
     staging = repo / "cache" / f".plan14-restore-{manifest['archive_id']}"
     if final.exists() or final.is_symlink():
-        raise RuntimeError("restore refuses to overwrite an existing Plan 14 data tree")
+        raise RuntimeError("restore refuses to overwrite an existing data tree")
     if staging.exists() and not resume:
         raise RuntimeError("restore staging exists; use --resume")
     if staging.is_symlink():
@@ -551,7 +568,7 @@ def restore(repo, destination, manifest, guard, *, resume=False):
     if final.exists() or final.is_symlink():
         raise RuntimeError("restore target appeared during extraction; not publishing")
     guard.check(force=True)
-    os.rename(staging / DATA, final)
+    os.rename(staging / data, final)
     sync_directory(final.parent)
     shutil.rmtree(staging)
     log("Original relative paths restored; immutable scientific artifacts were not regenerated.")
