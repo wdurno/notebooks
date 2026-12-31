@@ -30,7 +30,7 @@ def _write_arrays(destination, **arrays):
     temporary.replace(destination)
 
 
-def train(path, name, initial, updates, observe, heartbeat):
+def train(path, name, initial, updates, observe, heartbeat, *, preserve_weights=False):
     """Batch-boundary resume. Cursor commits state and trajectory together."""
     cursor = path / (name + "-cursor.json")
     if cursor.exists():
@@ -39,12 +39,20 @@ def train(path, name, initial, updates, observe, heartbeat):
         with np.load(path / f"{name}-{last:05d}.npz") as arrays:
             trace = list(arrays["predictions"])
             scores = list(arrays["scores"])
+            if preserve_weights:
+                weights = list(arrays["weights"])
         if coach.step != last or len(trace) != last + 1 or len(scores) != last:
             raise ValueError(f"Checkpoint/trajectory mismatch for {name}")
     else:
         coach = initial()
         trace = [observe(coach.actor)]
         scores = []
+        if preserve_weights:
+            weights = [_actor_vector(coach.actor.state_dict())]
+
+    def record(event):
+        weights.append(_actor_vector(event.state))
+
     while True:
         i = coach.step
         # Save frequently near startup and every 50 complete batches thereafter.
@@ -52,8 +60,12 @@ def train(path, name, initial, updates, observe, heartbeat):
         if i == 0 or i == 10 or i % 50 == 0 or i == updates:
             checkpoint = path / f"{name}-{i:05d}.pt"
             coach.save(checkpoint, replace=True)
-            _write_arrays(path / f"{name}-{i:05d}.npz", predictions=np.asarray(trace),
-                          scores=np.asarray(scores))
+            arrays = {"predictions": np.asarray(trace), "scores": np.asarray(scores)}
+            if preserve_weights:
+                if len(weights) != i + 1:
+                    raise ValueError(f"Checkpoint/weight trajectory mismatch for {name}")
+                arrays["weights"] = np.asarray(weights)
+            _write_arrays(path / f"{name}-{i:05d}.npz", **arrays)
             _atomic_write_json(cursor, {"step": i})
             # Keep the first and periodic long-term states, plus the current state.
             for old in path.glob(f"{name}-[0-9][0-9][0-9][0-9][0-9].pt"):
@@ -64,11 +76,16 @@ def train(path, name, initial, updates, observe, heartbeat):
             heartbeat(f"{name}: {i:,}/{updates:,} accepted updates")
         if i >= updates:
             break
-        metrics = coach.update()
+        metrics = coach.update(callback=record if preserve_weights else None)
         trace.append(observe(coach.actor))
         scores.append([metrics["crossing_rate"], metrics["mean_return"],
                        metrics["actor_loss"], metrics["critic_loss"], metrics["entropy"]])
     return coach, np.asarray(trace), np.asarray(scores)
+
+
+def _actor_vector(state):
+    # Actor.state_dict has no persistent buffers; check ordering at capture.
+    return torch.cat([x.detach().flatten().cpu() for x in state.values()]).numpy()
 
 
 @torch.inference_mode()
@@ -213,18 +230,26 @@ def adapter_phase(path, foundation, settings, s, heartbeat):
          "candidate_crossing_rates": trials, "evaluation": outcomes}, ("crossing-progress.png",))
 
 
-def _feature_function(actor, states, weights):
+def _logit_function(actor, states):
     template = actor.double()
     params = list(template.named_parameters())
     shapes = [(name, p.shape, p.numel()) for name, p in params]
     theta = torch.cat([p.detach().reshape(-1) for _, p in params])
     states = torch.as_tensor(states).double()
-    sqrt_weight = torch.as_tensor(weights).double().sqrt()
-
     def fun(vector):
         vals = vector.split([size for _, _, size in shapes])
         mapping = {name: v.view(shape) for (name, shape, _), v in zip(shapes, vals)}
-        log = torch.func.functional_call(template, mapping, (states,)).log_softmax(dim=-1)
+        return torch.func.functional_call(template, mapping, (states,))
+
+    return fun, theta
+
+
+def _feature_function(actor, states, weights):
+    logits, theta = _logit_function(actor, states)
+    sqrt_weight = torch.as_tensor(weights).double().sqrt()
+
+    def fun(vector):
+        log = logits(vector).log_softmax(dim=-1)
         return (2*sqrt_weight[:, None] * (log/2).exp()).flatten()
 
     return fun, theta

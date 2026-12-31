@@ -19,8 +19,15 @@
         <p id="subtitle"></p>
         <p id="caption" hidden></p>
       </header>
-      <div id="projection"></div>
-      <div id="legend" aria-label="Trajectory legend"></div>
+      <div id="annotations">
+        <div id="projection"></div>
+        <div id="legend" aria-label="Trajectory legend"></div>
+        <div id="curvature" aria-label="Gaussian curvature scale" hidden>
+          <span>Gaussian curvature (K)</span>
+          <span id="curvature-low"></span><i aria-hidden="true"></i><span id="curvature-high"></span>
+        </div>
+        <div id="support-key" hidden>Faded: outside the recorded support</div>
+      </div>
       <section id="flight" aria-label="Recorded gameplay">
         <header><span class="eyebrow">Crosswind / replay</span><span id="flight-score"></span></header>
         <canvas id="inset" aria-label="Recorded glider and ring positions" role="img"></canvas>
@@ -54,6 +61,31 @@
             <label><input type="checkbox" data-layer="samples"> Sample steps</label>
           </div>
         </details>
+        <label id="reveal" hidden><input type="checkbox" data-layer="fullSurface"> Full surface</label>
+        <div id="terrain-layers" role="group" aria-label="Trails" hidden>
+          <label><input type="checkbox" data-layer="trail" checked> Trail</label>
+          <label id="cyan-trail"><input type="checkbox" data-layer="cyan"> Cyan</label>
+        </div>
+      </div>
+      <div id="variants" hidden>
+        <div id="terrain-period" class="segment" role="group" aria-label="Training period" hidden>
+          <button data-period="acquisition" aria-pressed="false">Acquisition</button>
+          <button data-period="complete" aria-pressed="false">Complete run</button>
+        </div>
+        <div id="terrain-degree" class="segment" role="group" aria-label="Fit degree" hidden>
+          <button data-degree="affine" aria-pressed="false">Affine</button>
+          <button data-degree="quadratic" aria-pressed="false">Quadratic</button>
+        </div>
+        <div id="centerlines" class="segment" role="group" aria-label="Centerline">
+          <button data-centerline="observed" aria-pressed="false">Observed</button>
+          <button data-centerline="smoothed" aria-pressed="false">Smoothed</button>
+        </div>
+        <div class="segment" role="group" aria-label="Surface view">
+          <button data-strategy="projection" aria-pressed="false">Projection</button>
+          <button data-strategy="metric" aria-pressed="false">Metric reconstruction</button>
+        </div>
+        <button id="projection-trail" hidden>Recorded trail in Projection</button>
+        <p id="view-status" role="status" hidden></p>
       </div>
     </section>
     <section id="description" aria-label="About this demonstration"></section>

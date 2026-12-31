@@ -21,6 +21,10 @@ a **10-hour planning ceiling** including recovery. Expect an inspectable
 moving study after **0.9-2.9 hours** of compute. These are unprofiled
 estimates, not deadlines for coding or promises of visual quality.
 Phase 6 is a separate, optional research decision.
+For the path-following ribbon see
+[Phase 7: Free Flight: The Landscape](#phase-7-free-flight-the-landscape).
+For a broad surface fitted independently of traversal order see
+[Phase 8: Free Flight: The Terrain](#phase-8-free-flight-the-terrain).
 
 ## What the Viewer Gets
 
@@ -668,3 +672,538 @@ observations about the displayed runs, not method rankings.
 The fresh training-disabled export of *The Chase* was byte-for-byte
 identical to the public MP4. The viewer ZIP was verified on an isolated
 loopback origin at phone and desktop sizes. Phase 6 was not run.
+
+## Phase 7: Free Flight: The Landscape
+
+**Motivation.** In *Free Flight* we see a little of the landscape at the
+end of learning. What did the glider travel through to get there? In
+production-v1, the nearest point on the endpoint grid was on its boundary
+for **835 of 1,001** featured policies, measured before projection. That
+is a reason to explore beyond the patch, not evidence that a larger
+grid would explain the journey.
+
+Make a **new exhibit**, not a replacement. Follow a fresh gold path from
+its first decision to its last update. At many positions ask the network
+how it would fly if its weights changed a little *sideways* as well as
+forward along training. Join these measurements into a ribbon. Compare a
+window onto the predictions with a surface shaped to reproduce their local
+distances. Let the viewer switch between the actual route and a smoother
+reference landscape without ever rewriting the learner's history.
+
+**Separate scope.** This phase depends on Phases 1 and 4, not the optional
+Phase 6. Sol owns implementation, numerical choices within the design,
+execution and publication after kickoff. Use a new run, scene and bundle
+version. Keep the seven earlier demonstrations, their descriptions,
+films and original sealed packages intact. No gain study or change to
+the learning algorithm.
+
+### 7A. Record the entire journey
+
+- Repeat the locked Phase 4 full-actor protocol with new, named seeds:
+  one featured learner and one independent cyan comparison, 1,000 updates
+  of 32 complete episodes each. Choose roles before seeing the paths.
+  Retain the Phase 1C film and diagnostic banks with verified identities,
+  or regenerate them through the documented foundation on a fresh checkout.
+  Keep a single fixed film bank for all four views.
+- Save the ordered actor weights at initialization and **every** accepted
+  update, plus both banks' predictions, clocks, training summaries and
+  selected frozen-policy flights. Use the existing update callback and
+  sparse resumable trainer checkpoints; no optimizer copy per vertex.
+  Verify re-evaluated predictions, uninterrupted versus resumed traces,
+  and that observing the weights does not change the run.
+- First show the new recorded paths in a fixed view, their crossing rates
+  and the cost of sampling a short strip near the beginning, middle and
+  end. Profile both rendering strategies before scaling the mesh.
+
+### 7B. Measure a surface along the path
+
+The Phase 1C coordinates satisfy $\|Z_s\|^2=4\rho_s$ separately for
+each state. The 512 triples live in the positive parts of 512 spheres,
+coupled by the shared network. One trajectory does **not** identify a
+unique surrounding surface. We choose a two-parameter family of nearby
+policies and measure its geometry where regular. Neither the full policy
+family nor the visible shape of a fold is the object whose curvature we
+report.
+
+Let $q(t)$ be a centerline in actor weights, $b(t)$ a transverse weight
+direction and $u$ a signed offset. Define
+
+$$
+\Phi(t,u)=q(t)+u b(t),\qquad S(t,u)=Z(\Phi(t,u)),
+\qquad J(\theta)=DZ(\theta).
+$$
+
+Use the **induced Fisher metric** throughout:
+
+$$
+D\Phi=[\,\dot q+u\dot b,\ b\,],\qquad
+g=D\Phi^\top F_\rho(\Phi)D\Phi=(DS)^\top DS,\qquad
+DS=J(\Phi)D\Phi .
+$$
+
+Evaluate the network at the displaced weights, including off the
+centerline. Use two Jacobian-vector products per metric evaluation,
+not stored full Fishers. The $u\dot b$ term matters when the frame turns.
+Seek $b^\top F_\rho(q)b=1$ and $\dot q^\top F_\rho(q)b=0$. With
+Fisher arc length along the centerline these give $g(t,0)=I_2$ on
+regular, differentiable segments. The playback clock remains accepted
+update number; save the map between clocks. Equal $u$ means equal
+**local** transverse scale, not equal finite distance.
+
+**Two centerlines, one recorded history.**
+
+| Toggle | Construction | What remains gold |
+|---|---|---|
+| Observed | Pass through every saved weight vector in order. Start with piecewise linear segments, using one-sided derivatives at corners. | The actual policies lie on the centerline at their recorded updates. |
+| Smoothed | Smooth the weights of this one run locally, pin the endpoints, then re-evaluate the network and construct a new frame and metric. | The original policies, which may now leave the surface. The trend is not an observed learner or a population mean. |
+
+Sol may use direct adaptive sampling, local polynomial fits or splines.
+Prefer the simplest stable option. Choose a smoothing span by comparing
+a few scales for removal of short reversals versus displacement in full
+prediction space. Record the rule, span, length change and residuals.
+Do not smooth a rendered path or join unrelated 3D patches. Retain
+holds in the clock; never infer a unit tangent from a zero step.
+
+**Build the transverse field.** Recompute Phase 4's truncated Jacobian
+factorization $J(q)\simeq U\Sigma V^\top$ at sampled anchors. Choose a
+unit vector $r$ in the supported modes perpendicular to
+$U^\top J(q)\dot q$ and lift $b=V\Sigma^{-1}r$. At a sharp corner
+use both one-sided tangents as constraints for a shared cross-section
+when supported. Favor nearby prediction movement and continuity of
+$Ur$ with the previous transverse vector in the common prediction
+coordinates, especially near singular-value ties. Align signs there.
+Recheck both constraints with the actual Jacobian after interpolation.
+This is a choice of frame, not a claim of parallel transport. Log
+support, angle changes, lift norms and residuals. Refine where the frame
+turns quickly; use a smaller strip or an explicit break where support
+fails, not a ridge masquerading as information.
+
+Start with a symmetric strip including $u=0$, about 17 stations across
+and one row per update. Pilot several half-widths up to the Phase 4
+scale of 0.18. Refine longitudinally and transversely where metric
+variation, frame rotation or coarse/fine disagreement warrants it.
+Use a common width where possible; disclose any taper, gap or discarded
+area. Keep the raw trail visible in projection even across missing mesh.
+
+### 7C. Two ways to see the same measurements
+
+Build **both** strategies for **both** centerlines. For each centerline
+share the sampled policies, connectivity and metric between strategies.
+Switching views changes neither learning progress nor the probe law.
+
+**Prediction projection.** Start with one whole-run orthonormal PCA
+frame fitted to the featured recorded predictions. Freeze origin, basis,
+signs and scale for both ribbons, gold and cyan. If the transverse
+dimension disappears, compare a fixed frame also informed by the sampled
+strip; document the choice. Report Phase 4 retention of squared offsets
+and steps and the fraction of transverse motion retained. Never snap
+either path onto the mesh.
+
+**Metric reconstruction.** For a mesh edge with straight chart segment
+$c_{ij}(s)$, measure its length on the chosen surface:
+
+$$
+d_{ij}=\int_0^1
+\sqrt{\dot c_{ij}^\top g(c_{ij})\dot c_{ij}}\,ds.
+$$
+
+This is a prescribed edge length, not necessarily the shortest path.
+Fit positions $x_i\in\mathbb R^3$ to reproduce these lengths, for example
+by minimizing
+
+$$
+\sum_{ij}w_{ij}\left(\frac{\|x_i-x_j\|}{d_{ij}}-1\right)^2
++\lambda R_{\rm bend}(x).
+$$
+
+Start coarse, remove rigid-motion freedom, fit both axial directions
+and one diagonal per cell, then refine. Hold the opposite diagonals
+out for validation. Exclude zero-length edges from
+ratios. Try a projected and an unfolded initialization if necessary.
+Use a weak bending preference to resolve ambiguity, not to create
+scenery. Check the trade against the unpenalized fit. A finite 3D chord
+only approximates a short surface arc. An exact, globally nonintersecting
+or unique reconstruction is **not** promised.
+
+The observed reconstruction can carry gold at its recorded centerline
+vertices. In the smoothed reconstruction give the trend a distinct,
+neutral line and show the synchronized gold path in a small, separately
+labeled projection or linked companion view. Cyan likewise belongs only
+in prediction space. Do not invent 3D positions for off-surface policies.
+
+### 7D. What survived the rendering?
+
+1. Check $DS$ in float64 against direct differences of $S$ and $g$
+   against the exact action-summed score calculation at independent
+   regular points, including nonzero $u$ and a rotating-frame fixture.
+   Target relative metric error below $10^{-5}$ away from singularities.
+   Test a flat strip and the known Phase 2 saddle before interpreting
+   learned geometry. Repeat selected measurements on the diagnostic
+   bank with the same weight displacements.
+2. For each view compare rendered versus measured local lengths and
+   angles **before camera projection**. Include unused cell diagonals,
+   interior directions and mesh refinement, not just fitted edges.
+   Show median, 95th percentile and a spatial error map; flag degeneracy,
+   sharp creases and self-intersections. Aim for under 5% median and
+   15% 95th-percentile absolute relative length error on independent
+   reconstruction checks. These are visual fidelity targets, not a
+   theorem. If missed, refine or reduce width, then label remaining
+   distortion and retain the projection as the reference.
+3. Color by intrinsic Gaussian curvature only where stable. Estimate it
+   from the measured surface in full prediction space, **never** the
+   displayed mesh's apparent bends. For example, on smooth patches use
+   the normal components $N_{ij}$ of $\partial_{ij}S$ orthogonal to
+   both tangents and
+   $K=(\langle N_{tt},N_{uu}\rangle-\|N_{tu}\|^2)/\det g$.
+   Check sign and scale on the saddle and under refinement. Mask corners,
+   rank loss and unstable regions. Prefer neutral shading to speculative
+   color; a narrow or nearly flat landscape is a valid outcome.
+
+### 7E. Exhibit and publication
+
+Reveal the finely ruled surface with the gold learner, then pull back
+slowly to show the journey in full. Preserve the dark Crosswind palette,
+legible depth and a final still hold. Use a restrained, keyed diverging
+scale for reliable signed curvature. Let the viewer reveal the complete
+surface early and inspect it from a free camera.
+
+- Add **Observed / Smoothed** and **Projection / Metric reconstruction**
+  controls to this exhibit only. Preserve update, play/pause and camera
+  mode on changes. Reframe incompatible coordinates without animating
+  a fictitious transition. Keep a fixed-camera option, scrub and step.
+- Open the exhibit notes in ordinary language: what the trail records,
+  what a sideways step asks of the glider, and how to read this view.
+  Follow with the chosen slice, induced metric, smoothing and measured
+  display limitations. Adapt the text to the toggles. Do not repeat the
+  original *Free Flight* game description.
+- Package all four views for offline playback. Make one silent portrait
+  cut of about 20 seconds, master and poster from the clearest qualified
+  view, plus a fixed-camera comparison. Follow Phase 5's export, isolated
+  replay and desktop/phone checks, including all toggles mid-playback
+  and the original exhibits. If a reconstruction fails, show the
+  diagnostic and available views rather than silently substituting one.
+- Append to the existing notebook in phase order. Lead with the visual
+  comparison, a short answer to **what shape can we trust?** and links
+  to the viewer and films. Keep detailed diagnostics in linked artifacts.
+
+### Additional active wall-clock forecast
+
+The original production run took 23 active minutes. Repeated local
+Jacobian analyses, mesh refinement and fitting the 3D metric are new;
+they dominate the uncertainty, not another game simulation.
+
+| Stage | Provisional minutes | First inspection |
+|---|---:|---|
+| 7A. Capture, smoke and profiling | 5-15 | Recorded path and pilot costs |
+| 7B. Both measured strips | 10-40 | Alternate centerlines and frame stability |
+| 7C. Projection and reconstruction | 10-60 | Four synchronized previews |
+| 7D. Fidelity and curvature checks | 10-35 | Distortion maps and reliable color coverage |
+| 7E. Viewer, films and replay | 10-30 | Portable exhibit and decoded cut |
+| **Total, excluding coding and pauses** | **45-180** | **Reforecast after the first measured strips** |
+
+Use a separate ledger and the existing recovery and live-notebook rules.
+Profile a representative Jacobian block, strip, solver iteration and
+export before committing to fine resolution. Report measured time,
+memory and disk. Keep resumable chunks and preserve the last valid
+viewer. Prioritize both strategies and verification over extra camera
+edits. Record bounded repairs and continue independent work after a
+warning. This forecast is not a charge against the closed production
+budget or an instruction to run Phase 6.
+
+### Phase 7 Closeout
+
+`landscape-v1` completed in **22.9 active minutes**. It saved 1,001
+accepted-weight positions per learner, including initialization, and
+sampled two 1,001 by 17 ribbons. Their transverse half-width is 0.07 in
+local Fisher units. The smoothed reference uses a Gaussian spread of
+three updates in weight space with the endpoints pinned. The gold
+learner went from 15.4% to 99.6% clean held-out crossings; this is an
+art trajectory, not an algorithm comparison.
+
+| Ribbon | Projection median / p95 | Final reconstruction median / p95 |
+|---|---:|---:|
+| Observed | 25.9% / 70.6% | 1.2% / 4.8% |
+| Smoothed | 23.5% / 74.4% | 0.8% / 5.1% |
+
+The errors are absolute relative length errors on the diagonal excluded
+from the fit, before the camera. Unpenalized reconstruction missed the
+p95 target at 16.9% and 18.1%. The separately preserved final fit uses a
+weak bending penalty (0.005) on the same measured lengths. The withheld
+diagonals guided this display choice; they are not a fresh confirmation.
+The fold screen found nonadjacent intersections, so the figures describe
+local distances, not a unique or globally faithful 3D shape. Curvature
+passed refinement on 97.9% of the smoothed grid and was left uncolored
+at the observed knots.
+
+See the [notebook](plan25_results.ipynb) for the portable four-view
+viewer, 20-second portrait cut, 1080p master, fixed-camera study and
+diagnostics. The final viewer carries the earlier seven exhibits and was
+checked on an isolated offline origin at desktop and phone sizes.
+Training-disabled replay reproduced the public cut byte-for-byte.
+The earlier runs, films and viewer release are unchanged. Phase 6
+remains unrun.
+
+## Phase 8: Free Flight: The Terrain
+
+**Motivation.** Can we see the landscape even with the learner hidden?
+Phase 7 preserved short distances surprisingly well, yet each reversal
+of the learner made another turn in the ribbon. Smoothing the route
+left much of that tangle intact. This time, fit **one broad surface to
+the cloud of policies**, without asking it to follow the route. Then
+put the recorded journey back into the picture. A return to a familiar
+neighborhood should not create a second copy of the terrain.
+
+Start with the part of the story where the glider learns to fly. In
+the featured Phase 7 run, clean crossings averaged 15.6% over training
+updates 1-25, 96.5% over 76-100 and 98.9% over 176-200. These are
+**training** summaries, not new held-out evaluations. Make updates
+**0-200** the main exhibit and let the viewer explore **0-1,000** too.
+The longer view asks how much the learner keeps changing after it plays
+well. Neither window is a stopping rule for training.
+
+**Direction for Sol.** Make a new, separately versioned exhibit. Start
+with **Acquisition / Quadratic / Projection** and a visible gold trail.
+Keep the affine alternative, the complete run and both rendering
+strategies. Preserve the earlier works and their sealed artifacts. This
+phase reuses Phase 7; it does not require the optional Phase 6 study,
+a new seed search or another learning experiment.
+
+### 8A. Recover and check the cloud
+
+Verify the manifests for the Phase 7 capture, actor definition, parameter
+ordering, clocks, probe identities and normalization. Reproduce selected
+stored predictions from the recorded weights, including updates 0, 200
+and 1,000. Use the featured gold actor for fitting. Keep cyan independent;
+never average or interpolate weights from separately initialized networks.
+On a fresh checkout document how to regenerate the prerequisite capture
+and both banks without rendering the previous films. Do not silently
+substitute another trajectory for a missing or incompatible capture.
+
+**Preliminary evidence, to reproduce.** A read-only diagnostic omitted
+contiguous 20-update blocks, fitted each surface on the remaining points
+and evaluated the network at the reconstructed weights. The percentages
+are reductions in squared prediction error relative to the fit-set
+mean prediction coordinates:
+
+| Weight surface | Acquisition | Complete run |
+|---|---:|---:|
+| Affine | 89.1% | 66.8% |
+| Quadratic | 91.8% | 69.9% |
+
+These results motivate trying a much simpler shape. They do not measure
+how much curvature is preserved, and they do not settle which picture is
+better. Show a first contact sheet **without trails** before spending
+time on cinematic exports.
+
+### 8B. Fit one surface in two coordinates
+
+For each period independently, let $Z_i=Z(\theta_i)$ be the Phase 1C
+square-root predictions at each recorded position, including initialization.
+Use equally weighted snapshots, their mean $\bar Z$ and the leading two
+orthonormal principal directions $U$ of the centered predictions. Define
+
+$$
+c_i=(x_i,y_i)^\top=U^\top(Z_i-\bar Z),\qquad
+h(x,y)=(1,x,y,x^2,xy,y^2)^\top .
+$$
+
+The affine fit uses just the first three entries of $h$. For each model
+solve in float64 by QR or SVD, not normal equations:
+
+$$
+\widehat B=\arg\min_B\sum_i\|\theta_i-Bh(c_i)\|_2^2,\qquad
+\Phi(c)=\widehat B h(c),\qquad S(c)=Z(\Phi(c)).
+$$
+
+Center and scale the design for conditioning if needed; save and apply
+the same convention to derivatives. Save the basis, signs, singular
+values, regression coefficients, rank and conditioning. Reuse the same
+coordinates and domain across degrees within a period. Test invariance
+to reordering snapshots up to basis conventions. Flag an effectively
+one-dimensional cloud or an unsupported quadratic fit; prefer the
+simpler qualified picture rather than inventing a second direction.
+
+This regression minimizes **weight** error in the recorded network's
+parameterization. Judge the result in **prediction** space. Even the
+affine weight plane can be intrinsically curved after the network maps
+it to policies. Conversely, six coefficients per weight do not guarantee
+a useful fit. This is a chosen family of realizable policies, not a
+unique recovery of the network's manifold. In general
+$U^\top(S(c_i)-\bar Z)\ne c_i$: never force the fitted surface through
+the observed predictions.
+
+**Check the approximation.** For each period ending at $T$, withhold
+updates $10+20j$ through $29+20j$ for each complete block (9 or 49
+folds). Refit the mean, PCA and regression inside each fold. Encode
+each withheld policy using its actual predictions in that fold's basis,
+then decode it through the fitted weights and the real actor. Report
+
+$$
+R_{\rm rec}^2=1-
+\frac{\sum_f\sum_{i\in H_f}\|Z_i-S_f(c_{if})\|^2}
+     {\sum_f\sum_{i\in H_f}\|Z_i-\bar Z_{-f}\|^2}.
+$$
+
+Pool the sums, not the fold percentages. Show error over updates as well
+as the pooled number; a few large early changes can dominate it. Repeat
+the prediction check on the diagnostic bank using the **same decoded
+weights**, not a new chart. This measures reconstruction given two
+coordinates, not forecasting or generalization to independent learners.
+Refit on the entire chosen period for display.
+
+### 8C. Measure a broad patch
+
+- Use a genuine two-dimensional grid, not time by transverse displacement.
+  Start at 41 by 41 over the coordinate cloud's bounding box with about
+  10% margin per side. Compare a wider frame and a refined mesh on the
+  same patch. Keep original coordinate units; do not inflate a thin axis
+  to fill the screen. Choose a legible extent with two supported tangent
+  directions, not the extent that gives the most dramatic curvature.
+- Mark where the data stop. Show the convex hull of recorded coordinates
+  as a subtle optional boundary and fade the extrapolated margin. Inspect
+  nearest-sample distances inside the hull too: interior holes are not
+  evidence of visits. Distinguish extrapolation from invalid geometry.
+  Evaluate the actual network even outside the hull. Mask rank loss,
+  saturation that defeats the numerical checks and unresolved cells;
+  do not bridge gaps or silently discard inconvenient observations.
+- With $J=DZ$, use the Phase 7 metric and curvature checks on the new
+  chart:
+
+$$
+D\Phi=\widehat B\,Dh,\qquad
+g=D\Phi^\top F_\rho(\Phi)D\Phi
+  =(J(\Phi)D\Phi)^\top(J(\Phi)D\Phi).
+$$
+
+Use analytic polynomial derivatives and two Jacobian-vector products;
+include the second derivatives of the quadratic map when estimating
+curvature. Cross-check off-grid points with direct differences and the
+exact action-summed score metric. Retain the Phase 7 relative metric
+target of $10^{-5}$ at regular points. Test a flat fixture, the Phase 2
+saddle, a deliberately rank-deficient map and agreement under refinement.
+Calculate Gaussian curvature on the measured prediction surface only.
+Use a shared, restrained signed color scale with a key, masking unstable
+estimates. Let a nearly flat surface look nearly flat.
+
+### 8D. Trade some detail for clarity
+
+**Projection.** Begin with the two prediction PCs and a third orthogonal
+direction capturing the broad out-of-plane variation. Compare PC3 with
+the leading residual direction of the sampled surfaces if useful. Fix
+one frame per period for **both** degrees and all paths. Apply it to
+actual $S(c)$ and recorded $Z_i$ alike. Do not replace the first two
+projected surface coordinates with the input grid coordinates. Measure
+retained movement, local distortion and folds. A visible separation
+between gold and the terrain is part of the story.
+
+**Metric reconstruction.** Reuse the Phase 7 edge integration and 3D
+solver on the same mesh, with one cell diagonal held out. Compare the
+unpenalized fit and the prior 0.005 weight with stronger bending
+preferences (start at 0.05 and 0.5). Keep the penalty definition and
+mesh resolution fixed within each comparison; check sensitivity on a
+finer grid. Try a broad unfolded initialization as well as the prediction
+projection. Avoid extra folds, not genuine broad changes in geometry.
+
+Select the clearest view on a small contact sheet paired with measured
+length and angle errors, crease counts and nonadjacent intersections.
+Show median and 95th-percentile absolute relative length error on unused
+diagonals. Keep Phase 7's 5% / 15% targets as **reference marks**, not
+hard gates. A cleaner, more distorted rendering is welcome if labeled
+as such. Record what was traded away versus the best local fit. Check
+additional interior directions after selection; do not present tuning
+checks as independent evidence. Keep the projection available if a
+reconstruction is unusable.
+
+**Do not confuse the two errors.** A surface may summarize the learner
+well but display poorly in 3D, or display beautifully while missing much
+of the learner. Report the blocked policy reconstruction and the 3D
+metric distortion separately.
+
+### 8E. Let the terrain stand on its own
+
+Compose around the **whole surface**, visible from the start. Open with
+a quiet, untraced view; bring in the gold journey, then leave time to
+inspect the terrain again. Use fine, sparse rulings and a slow change
+of angle. Keep the title, legend and controls clear of the mesh and
+trail throughout the orbit, especially on a phone. Avoid an inset by
+default. If showing game footage, identify its actual frozen checkpoint;
+do not label the final Phase 7 flight as update 200.
+
+| Viewer control | Behavior |
+|---|---|
+| **Acquisition / Complete run** | Switch between separately fitted 0-200 and 0-1,000 exhibits. Keep the accepted update when in range; otherwise stop at 200 and show the new clock. |
+| **Affine / Quadratic** | Compare degrees on the same domain and recorded history, without moving the learner to improve the fit. |
+| **Projection / Metric reconstruction** | Reframe the new coordinates without animating a fictitious deformation. Keep playback state and the selected update. |
+| **Trail on / off** | Show or hide the trace, head and trail-specific labels without changing the surface. Cyan is optional and off by default. |
+
+In projection, gold is always the actual recorded path. In metric
+reconstruction the recorded policies generally have **no exact 3D
+location**. Use a distinct neutral, explicitly labeled **fitted route**
+through the chart at $c_i$, with a link back to the gold projection.
+Evaluate the route on the same triangulation, breaking at invalid cells.
+Do not draw cyan on that surface. Never smooth the actual gold trail to
+make a demonstration look cleaner.
+
+Provide all eight combinations in the offline viewer, with free and
+fixed cameras, scrub, step and reset. Begin the exhibit notes with what a
+lay viewer can see and why the learner may leave the terrain. Then give
+the construction, the meaning of the faded boundary and the limitations
+specific to this view. No repeat of the game tutorial. Deliver a silent
+portrait cut of about 20 seconds, master, poster and a fixed-camera
+companion showing the other rendering strategy. Use Phase 5's isolated
+replay, decoded film and desktop/phone checks, including trail-off frames,
+the 200-update boundary and preservation of earlier exhibits.
+
+### Phase 8 forecast and handoff
+
+| Stage | Provisional active minutes | First inspection |
+|---|---:|---|
+| 8A. Verify capture and profile | 2-5 | Input identity and recorded clocks |
+| 8B. Fit surfaces and check omitted blocks | 2-8 | Approximation table and errors over time |
+| 8C. Measure patches and refine | 5-25 | Trail-free geometry and support boundary |
+| 8D. Compare both renderings | 5-20 | Clarity versus distortion contact sheet |
+| 8E. Viewer, films and verification | 6-17 | Portable gallery and replay |
+| **Total, excluding programming and pauses** | **20-75** | **Reforecast after the first complete patch** |
+
+These estimates assume reuse of the sealed Phase 7 capture. The main
+uncertainties are curvature refinement and sparse solves on wider grids.
+Profile those before scaling up. Use a fresh ledger, named inputs,
+verified resumable units and the existing recovery and live-notebook
+rules. Give Sol latitude to adjust mesh density, margins, camera,
+bending candidates and numerical methods with documented reasons. Do
+not change the recorded path, probe law or acquisition window to rescue
+a picture. Continue independent work after warnings.
+
+Append a compact Phase 8 section to the results notebook. Lead with a
+trail-free image beside the same view with gold, then the two separate
+fidelity checks, links, measured costs and a plain-language conclusion.
+Keep the full comparison gallery available without making the reader
+scroll through every fit. Record any missing view explicitly. The final
+artistic decision belongs to the owner.
+
+### Phase 8 Closeout
+
+`terrain-v1` finished in **11.2 active minutes**, reusing the Phase 7
+policies and both probe banks. The blocked errors reproduced the
+preliminary table above. On the independent diagnostic bank the
+quadratic surface reduced squared prediction error relative to the
+fit-set mean by **91.2%** in acquisition and **69.1%** across the complete
+run. No weights were updated, and the gold trajectory was not smoothed.
+
+For the acquisition quadratic sheet, the selected bend weight **0.05**
+removed the intersections found in the unpenalized 41 by 41 fit. The
+selected fit and its 61 by 61 reproduction had no detected nonadjacent
+intersections. Their median / p95 absolute relative errors on unused
+diagonals were **1.23% / 7.35%** and **1.26% / 7.42%** respectively.
+The fixed prediction projection, by comparison, had **31.39% / 83.05%**
+error on the base grid. These are mesh checks, not a claim of global
+isometry. The fixed-camera reconstruction's fade to the final quiet
+hold required moving the decoder's hold samples inside that interval;
+the original encode passed without modification.
+
+The [results notebook](plan25_results.ipynb) puts the trail-free and
+traced views side by side and links the eight-mode offline gallery,
+public projection film, 1080p master and fixed-camera reconstruction.
+The isolated desktop and phone checks passed, the public film replay
+was byte-identical, and all 11 prior scene packets were carried into the
+new gallery byte-for-byte. The prior releases remain sealed.

@@ -1,5 +1,16 @@
 """Reader notes for the interactive editions, separate from film captions."""
 
+LANDSCAPE_KEYS = (
+    "landscape-observed-projection", "landscape-smoothed-projection",
+    "landscape-observed-metric", "landscape-smoothed-metric",
+)
+TERRAIN_KEYS = tuple(
+    f"terrain-{period}-{degree}-{strategy}"
+    for period in ("acquisition", "complete")
+    for degree in ("affine", "quadratic")
+    for strategy in ("projection", "metric")
+)
+
 EXACT = (
     "This is an exact Fisher surface for a two-parameter adapter on a frozen network, "
     "not a slice of the unmodified network's weights. The adapter biases steering in "
@@ -25,6 +36,19 @@ GAME = (
 
 
 def descriptions(key, packet, settings):
+    requires_notes = key in LANDSCAPE_KEYS or key in TERRAIN_KEYS
+    if requires_notes or "descriptionSections" in packet:
+        sections = packet.get("descriptionSections")
+        if not isinstance(sections, list) or (requires_notes and not sections) or not all(
+            isinstance(section, dict) and all(
+                isinstance(section.get(field), str) and section[field].strip()
+                for field in ("heading", "text")
+            )
+            for section in sections
+        ):
+            raise ValueError(f"Expected reader notes in descriptionSections for {key!r}")
+        return sections
+
     probes = settings["probe_count"]
     fisher = (
         f"The {probes:,} probe states came from gameplay and stay fixed. At each state "

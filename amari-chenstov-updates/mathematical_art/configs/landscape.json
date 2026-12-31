@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "seed": 257019,
+  "updates": 1000,
+  "episodes": 32,
+  "validation": 128,
+  "probe_count": 512,
+  "rank": 16,
+  "anchor_stride": 20,
+  "stations": 17,
+  "widths": [0.035, 0.07, 0.12, 0.18],
+  "smoothing": [3, 8, 16],
+  "duration": 20,
+  "active_hours": 3,
+  "reserve_hours": 0.35,
+  "disk_gib": 4
+}

@@ -24,7 +24,7 @@ VIEWER_KEYS = ("sde-small", "sde", "sde-large", "tracking", "adapter", "whole", 
 SCENE_REVISION = "-v2"
 
 
-def _format_export(c, path, filename, width, camera, browser, checks):
+def _format_export(c, path, filename, width, camera, browser, checks, *, quiet_hold=None):
     from .media import inspect
 
     build = path / "exported"
@@ -62,14 +62,15 @@ def _format_export(c, path, filename, width, camera, browser, checks):
             else:
                 p.replace(path / ("capture.json" if p.name == "manifest.json" else p.name))
         build.rmdir()
-    data = inspect(path / "film.mp4", read(filename)["duration"], width, width*16//9, 30)
+    data = inspect(path / "film.mp4", read(filename)["duration"], width, width*16//9, 30,
+                   quiet_hold=quiet_hold)
     if read(path / "capture.json")["scene_sha256"] != digest:
         raise ValueError("Export was captured with a different scene")
     _atomic_write_json(path / "decoded.json", data)
 
 
-def _library(path, destinations, settings):
-    from .rendering.descriptions import descriptions
+def _library(path, destinations, settings, *, collection=None):
+    from .rendering.descriptions import LANDSCAPE_KEYS, descriptions
     from .rendering.render import ASSETS, HERE as RENDER, VENDOR
 
     package = path / "site"
@@ -93,9 +94,16 @@ def _library(path, destinations, settings):
         content = content.replace('"/assets/', '"../assets/').replace('"/vendor/', '"../vendor/')
         (target / "index.html").write_text(content)
         packet = read(directory / "scene.json")
-        packet["descriptionSections"] = descriptions(key, packet, settings)
+        if "descriptionSections" not in packet:
+            packet["descriptionSections"] = descriptions(key, packet, settings)
         _atomic_write_json(target / "scene.json", packet)
-        items.append(f'<li><a href="{key}/">{packet["title"]} · {packet["subtitle"]}</a></li>')
+        group = next((chosen for prefix, chosen in (collection or {}).items()
+                      if key.startswith(prefix)), None)
+        if key in LANDSCAPE_KEYS:
+            group = next(k for k in destinations if k in LANDSCAPE_KEYS)
+        if group is None or key == group:
+            label = packet["title"] if group else f'{packet["title"]} · {packet["subtitle"]}'
+            items.append(f'<li><a href="{key}/">{label}</a></li>')
     (package / "index.html").write_text(
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -215,6 +223,9 @@ def execute(c, args):
 
     foundation = do("runs", "foundation", lambda p,s: foundation_phase(p, cfg, s, heartbeat),
                     seed_names=("foundation","foundation-eval","probe-main","probe-check"))
+    if args.through == "foundation":
+        refresh()
+        return
     geometry = do("runs", "geometry", lambda p,s: audit_phase(p, foundation, s["audit"]),
                   dependencies=(foundation,), seed_names=("audit",))
     sde_names = ("sde-art","sde-check","sde-moments")
@@ -330,7 +341,7 @@ def main():
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--notebook", type=Path)
     parser.add_argument("--numerics-only", action="store_true")
-    parser.add_argument("--through", choices=("proof", "chase", "all"), default="all")
+    parser.add_argument("--through", choices=("proof", "foundation", "chase", "all"), default="all")
     parser.add_argument("--browser", default=shutil.which("google-chrome"))
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--port", type=int, default=8765)

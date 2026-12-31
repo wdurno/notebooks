@@ -3,36 +3,102 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
-import {clamp, sampleIndex} from './scene.js';
+import {clamp, primaryTrack, sampleIndex, sceneSampleTimes} from './scene.js';
 
-export const roleColor = {learner: '#ffcb78', teacher: '#fff4d7', replica: '#61c6c1', population: '#c8b2f4'};
+export const roleColor = {learner: '#ffcb78', teacher: '#fff4d7', replica: '#61c6c1', population: '#c8b2f4',
+  trend: '#d6e3db'};
 const vec = p => new THREE.Vector3(...p);
 
-function makeSheet(input, toLocal) {
+function makeSheet(input, toLocal, mask, view) {
+  const terrain = view?.startsWith('terrain-');
   const [rows, cols] = input.shape;
-  const coordinates = input.vertices.map(p => toLocal(p));
+  const coordinates = input.vertices.map((p, i) => mask && !mask[i] ? new THREE.Vector3() : toLocal(p));
   const indices = [], uv = [], rim = [];
+  const faceEnds = [], rimEnds = [], boundary = Array.from({length: rows}, () => []);
+  const cellMask = input.surfaceCellMask;
+  const edges = (mask || cellMask) && new Map();
+  function edge(a, b) {
+    const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+    // An edge appearing twice is interior, including the diagonals.
+    if (edges.has(key)) edges.delete(key);
+    else edges.set(key, [a, b]);
+  }
+  function triangle(a, b, c) {
+    if (mask && !(mask[a] && mask[b] && mask[c])) return;
+    indices.push(a, b, c);
+    if (edges) { edge(a, b); edge(b, c); edge(c, a); }
+  }
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
       const a = i * cols + j;
       uv.push(j / (cols - 1), i / (rows - 1));
-      if (j < cols - 1 && i < rows - 1) indices.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols);
-      if (j < cols - 1 && (i === 0 || i === rows - 1)) rim.push(...coordinates[a], ...coordinates[a + 1]);
-      if (i < rows - 1 && (j === 0 || j === cols - 1)) rim.push(...coordinates[a], ...coordinates[a + cols]);
+      if (j < cols - 1 && i > 0 && (!cellMask || cellMask[i - 1][j])) {
+        if (view) {
+          triangle(a - cols, a + 1 - cols, a + 1);
+          triangle(a - cols, a + 1, a);
+        } else {
+          triangle(a - cols, a + 1 - cols, a);
+          triangle(a + 1 - cols, a + 1, a);
+        }
+      }
+      if (!edges) {
+        if (j < cols - 1 && (i === 0 || i === rows - 1)) boundary[i].push([a, a + 1]);
+        if (i > 0 && (j === 0 || j === cols - 1)) boundary[i].push([a - cols, a]);
+      }
     }
+    faceEnds.push(indices.length);
   }
-  const geo = new THREE.BufferGeometry();
+  if (edges) for (const [a, b] of edges.values()) boundary[Math.floor(Math.max(a, b) / cols)].push([a, b]);
+  for (const row of boundary) {
+    for (const [a, b] of row) rim.push(...coordinates[a], ...coordinates[b]);
+    rimEnds.push(rim.length / 3);
+  }
+  let geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(coordinates.flatMap(p => p.toArray()), 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (terrain) geo.setAttribute('support', new THREE.Float32BufferAttribute(
+    input.surfaceSupport?.flat().map(Number) ?? coordinates.map(() => 1), 1));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  const curvature = input.surfaceCurvature?.flat();
+  let firstColored = Infinity, range = input.meta?.surfaceCurvatureRange;
+  if (curvature && indices.length) {
+    let max = 0;
+    const reliable = new Uint8Array(indices.length / 3);
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = curvature[indices[i]], b = curvature[indices[i + 1]], c = curvature[indices[i + 2]];
+      if (a === null || b === null || c === null) continue;
+      max = Math.max(max, Math.abs(a), Math.abs(b), Math.abs(c));
+      reliable[i / 3] = 1;
+      firstColored = Math.min(firstColored, i);
+    }
+    if (firstColored < Infinity) {
+      range ??= max || 1;
+      // Keep any triangle touching an unqualified vertex wholly neutral.
+      geo = geo.toNonIndexed();
+      const values = new Float32Array(indices.length * 2);
+      indices.forEach((vertex, i) => {
+        if (!reliable[Math.floor(i / 3)]) return;
+        values[2 * i] = clamp(curvature[vertex] / range, -1, 1);
+        values[2 * i + 1] = 1;
+      });
+      geo.setAttribute('curvature', new THREE.BufferAttribute(values, 2));
+    }
+  }
+  if (firstColored === Infinity) {
+    geo.setAttribute('curvature', new THREE.BufferAttribute(new Float32Array(2 * coordinates.length), 2));
+  }
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, transparent: true, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    vertexShader: `varying vec3 n; varying vec3 p; varying vec2 v;
+    vertexShader: `attribute vec2 curvature;
+      ${terrain ? 'attribute float support; varying float supported;' : ''}
+      varying vec3 n; varying vec3 p; varying vec2 v; varying vec2 k;
       void main() { n = normalize(normalMatrix * normal); p = (modelViewMatrix * vec4(position, 1.)).xyz;
-      v = uv; gl_Position = projectionMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec3 n; varying vec3 p; varying vec2 v;
+      ${terrain ? 'supported = support;' : ''}
+      v = uv; k = curvature; gl_Position = projectionMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec3 n; varying vec3 p; varying vec2 v; varying vec2 k;
+      ${terrain ? 'varying float supported;' : ''}
       float rule(float spacing) {
         vec2 u = v * spacing;
         vec2 d = abs(u - floor(u + .5)) / max(fwidth(u), vec2(.00001));
@@ -44,27 +110,44 @@ function makeSheet(input, toLocal) {
         float edge = pow(1. - abs(nn.z), 1.9);
         float near = smoothstep(-13.0, -9.0, p.z);
         vec3 fill = mix(vec3(.042,.146,.163), vec3(.09,.33,.355), light * near);
-        float fine = rule(36.); float major = rule(9.);
+        float fine = ${terrain ? '0.' : 'rule(36.)'}; float major = rule(9.);
         vec3 ink = fill + vec3(.09,.26,.24) * (fine * .34 + major * .52) * (.48 + near * .52);
-        gl_FragColor = vec4(ink + vec3(.019,.10,.099) * edge, .69 + .1 * edge);
+        vec3 tint = k.x < 0. ? vec3(.25,.44,.63) : vec3(.69,.385,.31);
+        ink = mix(ink, tint * (.65 + .35 * light), abs(k.x) * k.y * .60);
+        float opacity = .69 + .1 * edge;
+        ${terrain ? 'opacity *= mix(.26, 1., supported);' : ''}
+        gl_FragColor = vec4(ink + vec3(.019,.10,.099) * edge, opacity);
       }`,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 0;
   const outline = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',
     new THREE.Float32BufferAttribute(rim, 3)),
-  new THREE.LineBasicMaterial({color: '#82cbb5', transparent: true, opacity: 0.49, depthWrite: false}));
+  new THREE.LineBasicMaterial({color: '#82cbb5', transparent: true, opacity: terrain ? .17 : .49, depthWrite: false}));
   outline.renderOrder = 1;
   const group = new THREE.Group();
   group.add(mesh, outline);
-  return group;
+  return {
+    group, curvatureRange: firstColored < Infinity ? range : null,
+    get curvatureVisible() { return group.visible && geo.drawRange.count > firstColored; },
+    update(rowCount, visible) {
+      group.visible = visible;
+      geo.setDrawRange(0, faceEnds[rowCount - 1] ?? 0);
+      outline.geometry.setDrawRange(0, rimEnds[rowCount - 1] ?? 0);
+      return visible ? (faceEnds[rowCount - 1] ?? 0) / 3 : 0;
+    },
+  };
 }
 
-function makeTrack(track, toLocal) {
+function makeTrack(track, toLocal, clock, metric) {
   const positions = [], counts = [0], breaks = new Set(track.breaks ?? []);
   const accepted = track.sampleTimes ?? track.times;
   const points = track.points.map(toLocal);
   for (let i = 1; i < points.length; i++) {
+    if (metric && clock && track.interpolate !== true) {
+      const next = sampleIndex(clock, track.times[i - 1] + 1e-12) + 1;
+      if (clock[next] < track.times[i] - 1e-12) breaks.add(i);
+    }
     if (!breaks.has(i) && !points[i].equals(points[i - 1])) positions.push(...points[i - 1], ...points[i]);
     counts.push(positions.length / 6);
   }
@@ -96,12 +179,12 @@ function makeTrack(track, toLocal) {
     new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false}));
   head.renderOrder = 6;
   group.add(head);
-  function update(progress, stepped) {
+  function update(progress, stepped, updateTime) {
     if (stepped) progress = accepted[sampleIndex(accepted, progress + 1e-12)] ?? -1;
     const i = sampleIndex(track.times, progress + 1e-12);
     body.instanceCount = i < 0 ? 0 : counts[i];
     tipLine.instanceCount = 0;
-    head.visible = i >= 0;
+    head.visible = i >= 0 && !(metric && clock && track.interpolate !== true && track.times[i] < updateTime - 1e-12);
     if (i < 0) return i;
     head.position.copy(points[i]);
     if (!stepped && track.interpolate === true && i + 1 < points.length && !breaks.has(i + 1) && progress > track.times[i] && !points[i].equals(points[i + 1])) {
@@ -137,45 +220,63 @@ function makeContour(contour, toLocal) {
   return {line, update};
 }
 
-export function createSurface(host, input, redraw, {exportMode = false} = {}) {
+function makeContent(input, view) {
+  const group = new THREE.Group();
+  const mask = input.surfaceMask?.flat();
+  const bounds = new THREE.Box3();
+  input.vertices.forEach((p, i) => { if (!mask || mask[i]) bounds.expandByPoint(vec(p)); });
+  for (const track of input.tracks) for (const p of track.points) bounds.expandByPoint(vec(p));
+  for (const loop of input.contour?.points ?? []) for (const p of loop) bounds.expandByPoint(vec(p));
+  const {center, radius} = bounds.getBoundingSphere(new THREE.Sphere());
+  const toLocal = p => vec(p).sub(center).multiplyScalar(1 / (radius || 1));
+  const sheet = makeSheet(input, toLocal, mask, view);
+  const tracks = input.tracks.map(track => makeTrack(track, toLocal, input.clockTimes, view?.endsWith('-metric')));
+  const contour = input.contour && makeContour(input.contour, toLocal);
+  group.add(sheet.group, ...tracks.map(t => t.group));
+  if (contour) group.add(contour.line);
+  return {group, sheet, tracks, contour, opening: toLocal(primaryTrack(input).points[0]), times: sceneSampleTimes(input)};
+}
+
+function disposeContent(group) {
+  const resources = new Set();
+  group.traverse(node => {
+    if (node.geometry) resources.add(node.geometry);
+    if (node.material) resources.add(node.material);
+  });
+  resources.forEach(resource => resource.dispose());
+}
+
+export function createSurface(host, redraw, {exportMode = false} = {}) {
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
   renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
   renderer.setClearColor('#0b171d');
   host.append(renderer.domElement);
   const scene = new THREE.Scene();
-  const bounds = new THREE.Box3();
-  for (const p of input.vertices) bounds.expandByPoint(vec(p));
-  for (const track of input.tracks) for (const p of track.points) bounds.expandByPoint(vec(p));
-  for (const loop of input.contour?.points ?? []) for (const p of loop) bounds.expandByPoint(vec(p));
-  const {center, radius} = bounds.getBoundingSphere(new THREE.Sphere());
-  const toLocal = p => vec(p).sub(center).multiplyScalar(1 / (radius || 1));
-  const sheet = makeSheet(input, toLocal);
-  scene.add(sheet);
-  const tracks = input.tracks.map(track => makeTrack(track, toLocal));
-  scene.add(...tracks.map(t => t.group));
-  const contour = input.contour && makeContour(input.contour, toLocal);
-  if (contour) scene.add(contour.line);
-
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 40);
-  camera.up.copy(vec(input.up ?? [0, 0, 1]).normalize());
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = false;
-  controls.touches.ONE = THREE.TOUCH.ROTATE;
-  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
-  controls.minZoom = .4;
-  controls.maxZoom = 6;
-  controls.rotateSpeed = .68;
-  const right = (Math.abs(camera.up.x) > .8 ? vec([0, 1, 0]) : vec([1, 0, 0])).projectOnPlane(camera.up).normalize();
-  const across = new THREE.Vector3().crossVectors(camera.up, right);
+  let controls;
+  function resetControls() {
+    controls?.dispose();
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.touches.ONE = THREE.TOUCH.ROTATE;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    controls.minZoom = .4;
+    controls.maxZoom = 6;
+    controls.rotateSpeed = .68;
+    controls.addEventListener('change', redraw);
+  }
+  let input, content, landscape, terrain, right, across, surfaceTriangles;
   let mode = 'cinematic', progress = 0, w = 0, h = 0;
   function authored() {
     const t = mode === 'cinematic' ? progress * progress * (3 - 2 * progress) : .44;
-    const azimuth = -.69 + .47 * t, elevation = .47 + .12 * t;
+    const azimuth = terrain ? -1.07 + .25 * t : -.69 + .47 * t;
+    const elevation = (terrain ? .64 : .47) + .12 * t;
     camera.position.copy(right).multiplyScalar(Math.cos(azimuth) * Math.cos(elevation) * 11);
     camera.position.addScaledVector(across, Math.sin(azimuth) * Math.cos(elevation) * 11);
     camera.position.addScaledVector(camera.up, Math.sin(elevation) * 11);
     controls.target.set(0, 0, 0);
-    camera.zoom = 1;
+    if (landscape && mode === 'cinematic') controls.target.copy(content.opening).multiplyScalar(.45 * (1 - t));
+    camera.position.add(controls.target);
+    camera.zoom = landscape && mode === 'cinematic' ? 1 + .28 * (1 - t) : 1;
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);
   }
@@ -184,7 +285,8 @@ export function createSurface(host, input, redraw, {exportMode = false} = {}) {
     w = host.clientWidth; h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const halfWidth = 1.065, halfHeight = halfWidth * h / w, shift = -halfHeight * .135;
+    const halfWidth = terrain ? 1.09 * Math.max(1, w / h) : 1.065;
+    const halfHeight = halfWidth * h / w, shift = terrain ? 0 : -halfHeight * .135;
     camera.left = -halfWidth; camera.right = halfWidth;
     camera.top = halfHeight + shift; camera.bottom = -halfHeight + shift;
     camera.updateProjectionMatrix();
@@ -195,20 +297,22 @@ export function createSurface(host, input, redraw, {exportMode = false} = {}) {
     if (mode !== 'free') authored();
     controls.enabled = mode === 'free' && !exportMode;
     renderer.domElement.style.touchAction = controls.enabled ? 'none' : 'pan-y';
-    sheet.visible = layers.sheet;
+    const {sheet, tracks, contour, times} = content;
+    const update = sampleIndex(times, progress + 1e-12);
+    const rows = !terrain && input.surfaceReveal && !layers.fullSurface ?
+      sampleIndex(input.surfaceReveal, update) + 1 : input.shape[0];
+    surfaceTriangles = sheet.update(rows, terrain || layers.sheet);
     tracks.forEach((track, i) => {
-      track.group.visible = layers.replicas || input.tracks[i].role !== 'replica';
-      track.update(progress, layers.samples);
+      const replica = input.tracks[i].role === 'replica';
+      track.group.visible = terrain ? layers.trail && (!replica || layers.cyan) : layers.replicas || !replica;
+      track.update(progress, layers.samples, times[update]);
     });
     if (contour) {
-      const primary = input.tracks.find(t => t.role === 'learner') ?? input.tracks[0];
-      const times = primary.sampleTimes ?? primary.times;
       contour.line.visible = layers.contour;
-      contour.update(layers.samples ? (times[sampleIndex(times, progress + 1e-12)] ?? -1) : progress);
+      contour.update(layers.samples ? (times[update] ?? -1) : progress);
     }
     renderer.render(scene, camera);
   }
-  controls.addEventListener('change', redraw);
   if (!exportMode) new ResizeObserver(redraw).observe(host);
   const gl = renderer.getContext();
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
@@ -216,9 +320,30 @@ export function createSurface(host, input, redraw, {exportMode = false} = {}) {
   return {
     draw, gpu,
     get mode() { return mode; },
+    get curvatureRange() { return content.sheet.curvatureRange; },
+    get curvatureVisible() { return content.sheet.curvatureVisible; },
+    get surfaceTriangles() { return surfaceTriangles; },
     cameraPosition: () => camera.position.toArray(),
-    heads: () => tracks.map(t => t.head.visible ? t.head.position.toArray() : null),
-    segments: () => tracks.map(t => t.count()),
+    cameraZoom: () => camera.zoom,
+    heads: () => content.tracks.map(t => t.head.visible && (!terrain || t.group.visible) ? t.head.position.toArray() : null),
+    segments: () => content.tracks.map(t => terrain && !t.group.visible ? 0 : t.count()),
+    setScene(value, t, view) {
+      const replacement = makeContent(value, view);
+      if (content) { scene.remove(content.group); disposeContent(content.group); }
+      content = replacement;
+      input = value;
+      terrain = view?.startsWith('terrain-');
+      landscape = !terrain && Boolean(view);
+      progress = t;
+      scene.add(content.group);
+      camera.up.copy(vec(input.up ?? [0, 0, 1]).normalize());
+      right = (Math.abs(camera.up.x) > .8 ? vec([0, 1, 0]) : vec([1, 0, 0])).projectOnPlane(camera.up).normalize();
+      across = new THREE.Vector3().crossVectors(camera.up, right);
+      // OrbitControls captures the scene's up axis when constructed.
+      resetControls();
+      authored();
+      controls.update();
+    },
     setMode(value) { if (['free', 'fixed', 'cinematic'].includes(value)) mode = value; },
     reset() { authored(); controls.update(); },
   };

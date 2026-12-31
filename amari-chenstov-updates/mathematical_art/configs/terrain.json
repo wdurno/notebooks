@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "seed": 258011,
+  "stations": 41,
+  "margin": 0.1,
+  "bending": [0, 0.005, 0.05, 0.5],
+  "duration": 20,
+  "active_hours": 1.25,
+  "reserve_hours": 0.2,
+  "disk_gib": 2
+}
