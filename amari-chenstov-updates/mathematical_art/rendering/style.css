@@ -113,22 +113,22 @@ body.export #controls, body.export #description { display: none; }
 body.whitelabel #kicker, body.whitelabel #foot-label, body.whitelabel #flight header .eyebrow { visibility: hidden; }
 body.labels-off #legend, body.labels-off #folio { visibility: hidden; }
 
-/* Terrain keeps the artwork and all of its typography in separate bands. */
-body.terrain #portrait {
+/* The interactive surfaces keep the artwork and type in separate bands. */
+body:is(.terrain, .gain) #portrait {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
 }
-body.terrain #heading { position: static; grid-row: 1; padding: 16px 7% 6px; }
-body.terrain #world { position: relative; grid-row: 2; min-height: 0; }
-body.terrain #portrait #annotations {
+body:is(.terrain, .gain) #heading { position: static; grid-row: 1; padding: 16px 7% 6px; }
+body:is(.terrain, .gain) #world { position: relative; grid-row: 2; min-height: 0; }
+body:is(.terrain, .gain) #portrait #annotations {
   position: static; display: grid; grid-row: 3; gap: 5px; padding: 6px 7% 8px;
 }
-body.terrain #portrait #annotations > * { position: static; }
-body.terrain h1 { font-size: 38px; }
-body.terrain #subtitle, body.terrain #caption { margin-top: 4px; }
+body:is(.terrain, .gain) #portrait #annotations > * { position: static; }
+body:is(.terrain, .gain) h1 { font-size: 38px; }
+body:is(.terrain, .gain) #subtitle, body:is(.terrain, .gain) #caption { margin-top: 4px; }
 body.terrain.export #subtitle, body.terrain.export #caption { min-block-size: 2.8em; }
 body.terrain #flight { position: static; grid-row: 4; height: 78px; margin-inline: 7%; }
-body.terrain #folio { position: static; grid-row: 5; padding: 6px 7% 12px; }
-body.terrain #error { position: static; grid-row: 6; margin: 6px 7%; }
+body:is(.terrain, .gain) #folio { position: static; grid-row: 5; padding: 6px 7% 12px; }
+body:is(.terrain, .gain) #error { position: static; grid-row: 6; margin: 6px 7%; }
 body.terrain #legend { min-height: 1lh; }
 body.terrain #legend .trail-off { visibility: hidden; }
 #support-key { color: var(--muted); font-size: 10px; }
@@ -136,6 +136,40 @@ body.terrain #legend .trail-off { visibility: hidden; }
 #terrain-layers label { display: flex; align-items: center; min-height: 44px; font-size: 12px; cursor: pointer; }
 body.terrain #layer-options { position: static; }
 body.terrain #layer-options label:has([data-layer="sheet"], [data-layer="replicas"]) { display: none; }
+#gain-layers { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+#gain-layers label { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; cursor: pointer; }
+#gain-key { display: grid; min-height: 2lh; gap: 2px; color: var(--muted); font: 11px/1.3 ui-monospace, monospace; }
+body.gain #gain-key[hidden] { display: grid !important; visibility: hidden; }
+#gain-key i { display: inline-block; vertical-align: middle; width: 10px; height: 1px; background: #aebfbd; }
+body.gain #layer-options label:not(:has([data-layer="sheet"], [data-layer="labels"])) { display: none; }
+body.living { background: #0c1417; }
+body.living main { width: min(100%, 620px); }
+body.living #portrait { max-height: 720px; }
+body.living #legend { min-height: 2lh; }
+@media (min-width: 600px) {
+  body.living:not(.export) main { width: min(calc(100% - 16px), 1120px); }
+  body.living:not(.export) #portrait {
+    width: 100%; aspect-ratio: 8 / 5; min-height: 500px;
+    max-height: clamp(500px, calc(100svh - 150px), 720px);
+  }
+}
+#living-layers { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#living-layers label { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 12px; cursor: pointer; }
+#living-layers input { accent-color: var(--trail-ink, #6cc1a9); }
+#living-controls { display: grid; width: 100%; gap: 6px; padding: 8px 4px 4px; border-top: 1px solid var(--rule); }
+.detail-heading, .detail-ends { display: flex; justify-content: space-between; gap: 8px; }
+.detail-heading > * { overflow-wrap: anywhere; }
+.detail-heading label { font-weight: 600; }
+#living-stop { text-align: right; color: #dbd8bf; }
+.detail-scale { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+#living-detail { display: block; width: 100%; margin: 0; height: 32px; }
+.detail-ends { color: var(--muted); font-size: 11px; }
+#living-affine { border-color: var(--rule); padding-inline: 12px; }
+#living-affine[aria-pressed="true"] { background: #274641; color: #eff5e9; }
+#living-fidelity { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; border-top: 1px solid var(--rule);
+  margin: 4px 0 0; padding-top: 8px; color: var(--muted); font-size: 12px; }
+#living-fidelity dd { margin: 0; color: #e1ece5; font-variant-numeric: tabular-nums; text-align: right; }
+#living-coverage, #living-reference-end { margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 @container (min-width: 430px) {
   h1 { font-size: 60px; }
   #subtitle { font-size: 15px; }
@@ -145,5 +179,5 @@ body.terrain #layer-options label:has([data-layer="sheet"], [data-layer="replica
   h1 { font-size: 44px; }
   #subtitle, #caption { font-size: 12px; }
   #legend { font-size: 9px; }
-  body.terrain h1 { font-size: 32px; }
+  body:is(.terrain, .gain) h1 { font-size: 32px; }
 }

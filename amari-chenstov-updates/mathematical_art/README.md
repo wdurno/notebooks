@@ -63,8 +63,35 @@ camera, scene hash, frame clock, encoder and browser.
 
 The exact-surface paths use fixed-probe policy Fisher geometry. The
 whole-network film uses a 3D projection of predictions, not a map of
-all weights or a claim of intrinsic curvature. The optional matrix-gain
-pilot is not invoked by the production command.
+all weights or a claim of intrinsic curvature. The directional adaptation
+study is not invoked by the production command.
+
+## Directional Adaptation
+
+Phase 6 reuses the sealed `production-v1` base policy and probe banks.
+It uses CPU float64 calculations and writes an independent run. From the
+repository root, in the project Python environment:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.gain_run start --smoke
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.gain_run start
+python -m mathematical_art.gain_run status
+python -m mathematical_art.gain_run pause
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.gain_run start --resume
+python -m mathematical_art.gain_run report
+python -m mathematical_art.gain_run serve
+```
+
+Use the same `--run-id`, `--cache`, and `--foundation-run` after a reboot.
+`--through 6A` through `--through 6G` stop at completed milestones.
+Resume verifies the sealed units and matched-stream cursor, then replays
+only unfinished work. The report does not train models or repair artifacts.
+Phase 6G reuses the sealed Phase 8 gallery to make a new offline bundle;
+its adaptation ellipses show local response, not confidence regions.
+To profile each rule separately, run through `--through 6F`, invoke
+`python -m mathematical_art.gain_timing` with the same run and foundation
+arguments, then resume through 6G. The profiling charges the same ledger
+and does not modify the confirmation samples.
 
 ## Free Flight: The Landscape
 
@@ -122,3 +149,35 @@ For existing campaigns pass `--resume` instead of starting a new
 campaign with the same ID. `--foundation-run` and `--landscape-run`
 can name other sealed inputs; incompatible banks and actors are
 rejected before fitting.
+
+## Free Flight: The Living Terrain
+
+Phase 9 adds a measured spline detail dial and an Adam-aware learning
+reference on the same gold trajectory. It requires the sealed Phase 7
+capture, Phase 8 terrain, and the Phase 6 gallery (which carries the
+earlier exhibits). The new release does not alter any of them.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.living_run start --smoke --through acquisition
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.living_run start
+python -m mathematical_art.living_run status
+python -m mathematical_art.living_run pause
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m mathematical_art.living_run start --resume
+python -m mathematical_art.living_run report
+python -m mathematical_art.living_run serve
+```
+
+Use the same run ID and input campaign IDs on restart. Flow workers
+checkpoint the joint optimizer at numerical-step boundaries and
+resume from the last verified step. Terrain workers reuse sealed
+meshes; an interrupted mesh restarts at that mesh, not the sweep.
+`--through scenes` stops before browser verification. The viewer uses
+port 8770 by default; its ZIP contains the measured stops and assets for
+offline playback. White's label reports the qualified convergence level
+for the selected window, not a claim that gold's variation is only noise.
+The interactive desktop view is wider; mobile and export retain the
+portrait layout. Living Terrain opens with **On-surface trails** checked.
+In Projection, uncheck it to see the original paths. Metric reconstruction
+only shows fitted routes. For a sealed run,
+`python -m mathematical_art.living_run package-viewer` publishes the
+trails from the existing meshes and coordinates without refitting.

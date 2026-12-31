@@ -27,6 +27,10 @@
           <span id="curvature-low"></span><i aria-hidden="true"></i><span id="curvature-high"></span>
         </div>
         <div id="support-key" hidden>Faded: outside the recorded support</div>
+        <div id="gain-key" hidden>
+          <span><i aria-hidden="true"></i> Reference ring · Axes relative to its radius</span>
+          <span id="gain-axes"></span>
+        </div>
       </div>
       <section id="flight" aria-label="Recorded gameplay">
         <header><span class="eyebrow">Crosswind / replay</span><span id="flight-score"></span></header>
@@ -67,6 +71,18 @@
           <label id="cyan-trail"><input type="checkbox" data-layer="cyan"> Cyan</label>
         </div>
       </div>
+      <div id="gain-layers" role="group" aria-label="Trails and responses" hidden>
+        <label><input type="checkbox" data-layer="teacherTrail" checked> Teacher trail</label>
+        <label><input type="checkbox" data-layer="scalarTrail" checked> B trail</label>
+        <label><input type="checkbox" data-layer="matrixTrail" checked> D trail</label>
+        <label><input type="checkbox" data-layer="responses" checked> Responses</label>
+      </div>
+      <div id="living-layers" role="group" aria-label="Learning trajectories" hidden>
+        <label id="living-gold"><input type="checkbox" data-layer="gold" checked> <span>Recorded learner</span></label>
+        <label id="living-white"><input type="checkbox" data-layer="white" checked> <span>Reference</span></label>
+        <label id="living-cyan"><input type="checkbox" data-layer="cyan"> <span>Independent learner</span></label>
+        <label id="living-surface-trails" hidden><input type="checkbox" checked> On-surface trails</label>
+      </div>
       <div id="variants" hidden>
         <div id="terrain-period" class="segment" role="group" aria-label="Training period" hidden>
           <button data-period="acquisition" aria-pressed="false">Acquisition</button>
@@ -83,6 +99,26 @@
         <div class="segment" role="group" aria-label="Surface view">
           <button data-strategy="projection" aria-pressed="false">Projection</button>
           <button data-strategy="metric" aria-pressed="false">Metric reconstruction</button>
+        </div>
+        <div id="living-controls" hidden>
+          <div class="detail-heading">
+            <label for="living-detail">Surface detail</label>
+            <output id="living-stop" for="living-detail"></output>
+          </div>
+          <div class="detail-scale">
+            <div><input id="living-detail" type="range" min="0" max="0" step="1" value="0">
+              <div class="detail-ends"><span>Smooth</span><span>Detailed</span></div>
+            </div>
+            <button id="living-affine" aria-pressed="false">Affine</button>
+          </div>
+          <dl id="living-fidelity" aria-label="Geometry fidelity">
+            <dt>Prediction reconstruction</dt><dd id="fidelity-reconstruction"></dd>
+            <dt>Median length distortion</dt><dd id="fidelity-median"></dd>
+            <dt>95th-percentile distortion</dt><dd id="fidelity-p95"></dd>
+            <dt>Supported diagonals (valid / eligible)</dt><dd id="fidelity-coverage"></dd>
+          </dl>
+          <p id="living-coverage" hidden></p>
+          <p id="living-reference-end" hidden></p>
         </div>
         <button id="projection-trail" hidden>Recorded trail in Projection</button>
         <p id="view-status" role="status" hidden></p>

@@ -20,11 +20,14 @@ service. Proposed production budget: **3-9 active wall-clock hours**, with
 a **10-hour planning ceiling** including recovery. Expect an inspectable
 moving study after **0.9-2.9 hours** of compute. These are unprofiled
 estimates, not deadlines for coding or promises of visual quality.
-Phase 6 is a separate, optional research decision.
+Phase 6 is a separately budgeted [directional adaptation study](#phase-6-directional-adaptation)
+specified after the films and Phases 7-8.
 For the path-following ribbon see
 [Phase 7: Free Flight: The Landscape](#phase-7-free-flight-the-landscape).
 For a broad surface fitted independently of traversal order see
 [Phase 8: Free Flight: The Terrain](#phase-8-free-flight-the-terrain).
+For adjustable surface detail and a reference learning flow see
+[Phase 9: Free Flight: The Living Terrain](#phase-9-free-flight-the-living-terrain).
 
 ## What the Viewer Gets
 
@@ -471,17 +474,30 @@ parts were simulated or fitted, explore the camera and reproduce a cut
 without training. Publish partial work honestly if one scene cannot meet
 its mathematical or visual checks. Artistic approval belongs to the owner.
 
-## Phase 6: Optional Research After the Films
+## Phase 6: Directional Adaptation
 
-**Not part of production or its budget.** Once the films work, decide
-separately whether to test directional adaptation. The question is whether
-a predictable axis of movement lets us admit more new information along
-that axis without paying for fresh noise in every other direction.
-Begin in the identifiable two-dimensional adapter, not the full network.
+**Motivation.** Can we learn faster along a predictable axis without
+paying for fresh noise in every other direction? A glider can reverse
+course without changing the axis on which it travels. Even when velocity
+is difficult to predict, knowing that axis might be useful. Earlier
+experiments had to estimate both the direction of change and a large
+Fisher matrix. Crosswind lets us remove the second difficulty.
+
+Separate three questions: **How much could a perfect direction help?
+Can we recover it from past observations? Does acting on it save data?**
+Use the exact two-parameter saddle of *The Chase*, not the full network
+or the surfaces fitted for *Free Flight*. This is supervised tracking of
+a moving policy, not a claim about optimal control of the game.
+
+**Handoff after Phase 8.** The original films and both later exhibits
+are complete. The derivation below motivates the study; 6A-6G specify
+the execution, superseding the original optional pilot outline. Sol owns
+implementation, operation and publication after kickoff. Use a new run
+and **ten active wall-clock hours maximum**, separate from production.
 
 ### Fixed-anchor risk
 
-Let $a$ be the old estimate, $z$ an independent fresh proposal and
+Let $a$ be the old estimate, $z$ a proposal from a fresh batch and
 $\theta^+$ the next target. Write $x=a-\theta^+$, $y=z-\theta^+$,
 $A=\mathbb E[xx^\top]$, $B=\mathbb E[yy^\top]$. These are second
 moments about the target under the stated pre-decision conditioning,
@@ -534,24 +550,384 @@ Verify both in tests. With misspecified power or curvature, use the
 general risk difference instead. An artistic spiral is not evidence
 that a causal learner can infer its axis.
 
-1. First use exact Fisher and paired, common-anchor one-step trials.
-   Estimate the uncentered innovation moment from **past** proposals
-   $z-a$, subtract a calibrated fresh moment $B$ in whitened coordinates
-   and log eigenvalues before clipping. Test on future innovations and
-   independent seeds. An accepted EWC step is not a fresh proposal.
-2. If justified, run matched closed loops: development-tuned scalar,
-   scalar recommendation, matrix oracle, causal matrix, shuffled axis
-   and forecast-then-correct. Separate conditional and marginal oracles.
-   Freeze gains before the batch. Keep the scalar archive rule common;
-   a matrix gain does not specify a matrix LFU. Track anisotropic error
-   history separately from curvature, not by assuming scalar $q$ stays
-   calibrated. Count all extra batches and numerical solves.
-3. Report paired uncertainty across independent trajectories for Fisher
-   risk, held-out predictive KL, return, axis alignment and compute. Keep
-   a separate oracle ledger. Only estimate sample savings at a prespecified
-   matched-quality target; no performance inference from the art seeds.
-   A discrete-to-SDE comparison would need a separate oracle-recentered
-   local experiment, not the shared teacher of 3B.
+### 6A. Lock the measuring instrument and the motion
+
+Verify the `production-v1` foundation, trained logits, probe IDs, weights,
+groups, contrast, coupling and Phase 3B clock against the sealed manifests.
+Reuse the fixed 512-state law and exact three-action sums throughout. Keep
+the independent probe bank for a generalization check. Reuse the teacher
+sampler, not its art labels, fitted paths or seeds. Provide a tiny CPU run
+that exercises every condition, interruption, inference and publication.
+
+Use 420 transitions, initially $m=32$ independent pairs per transition.
+At tick $k$ the target is $\theta^\star_{k+1}$, fixed independently of the
+learner. Use the same target, states and action uniforms for every method
+in a replica. No policy sees the generating path, future observations,
+schedule identity, angle, frequency or evaluation scores. Only the two
+explicit oracles may see the next target.
+
+| Teacher | Definition at $k=0,\ldots,420$ | Purpose |
+|---|---|---|
+| Stationary | Origin throughout | Detect noise chasing in the absence of drift |
+| Reversing line | $R e\sin(4\pi k/420)$, unit axis $e$ drawn uniformly in chart angle per replica | Persistent axis, two smooth cycles, changing velocity sign |
+| Spiral | Unchanged Phase 3B spiral at $k/420$ | Rotating direction and decreasing speed |
+
+Start the line at $R=1.35$. Before fitting, check patch coverage and
+dimensionless motion $\sqrt{32\,d^\top F_\rho(\theta^\star_k)d}$ for
+$d=\theta^\star_{k+h}-\theta^\star_k$, $h=1,8,16,32$. The existing
+spiral's medians are about .027, .218, .432 and .835. These are distances
+in nominal one-batch noise units, **not** learner discrepancies. Aim for
+a line median around one at 16 ticks. Fix one amplitude across axes on
+geometry alone, never using which method wins. Keep the paths identical
+when varying $m$.
+
+Give every learner the same noisy initial estimate: offline, take one
+Fisher-scoring step from the initial truth with 512 independent initial
+labels from that law. Pass only the resulting point and nominal initial
+mass to the learners. This deliberately simulates an accurate inherited
+anchor, not a deployable initializer. Check its error; never give the
+learner the true initial point. Separate initialization, online,
+development, diagnostic, fresh confirmation, game and exhibit seeds.
+Charge the 512 labels separately and also show totals including them.
+
+### 6B. Verify the fresh proposal and the oracle
+
+At accepted anchor $a_k$, set $F=F_\rho(a_k)$ and **freeze the gain
+before revealing this batch**. For mean fresh NLL $\bar\ell_k$ use
+
+$$
+\nu_k=z_k-a_k=F^{-1}\bar s_k(a_k)=-F^{-1}\nabla\bar\ell_k(a_k),
+\qquad u_k=K_k\nu_k,\qquad a_{k+1}=a_k+u_k .
+$$
+
+Use float64 solves, no second EWC penalty, post-scaling, critic or LFU.
+Recompute the exact Fisher at each new anchor. Only after the decision
+may this proposal enter the observer for tick $k+1$. Record both the
+innovation $\nu_k$ and the accepted move $u_k$. A fresh **batch** is independent of history given
+the teacher; the proposal evaluated at the old anchor need not be
+unbiased or marginally independent of it.
+
+**Exact check available here.** At fixed $a,\theta^+$ sum the score
+evaluated at $a$ under $\rho_s p_{\theta^+}(a_{\rm act}\mid s)$.
+With $w=F^{-1}s_a$, let $\mu=\mathbb E[w]$ and
+$V=\operatorname{Cov}(w)/m$. Then
+
+$$
+T=\mathbb E[\nu\nu^\top]=V+\mu\mu^\top,\qquad
+P(K)=V_K+(x+K\mu)(x+K\mu)^\top,\qquad V_K=KVK^\top .
+$$
+
+The exact conditional matrix oracle solves $KT=-x\mu^\top$; its
+scalar counterpart for metric $M=F$ uses
+$\pi=-\mu^\top Mx/\operatorname{tr}(MT)$. These formulas retain proposal
+bias $x+\mu$ and the cross moment automatically. Report unrestricted
+optima and the effect of restricting scalar weights to $[0,1]$; use
+the unrestricted pair for the theoretical gap. These are optima among
+one-step blends, not free forecasts or optimal closed-loop policies.
+For a separate marginal diagnostic, average $T$ and $-x\mu^\top$
+across A's development histories at each regime and tick before solving,
+not the realized gains. Use a fixed metric $F_\rho(0)$ and evaluate
+these frozen gains on 6D reference histories in that metric. This is
+a finite-sample, schedule-informed benchmark, not an eighth learner.
+
+Test the matched-shape identities and both alignment thresholds above,
+score sign, $a=\theta^+$ ($\mu=0$, $V=F^{-1}/m$), nonzero bias,
+anisotropic and singular examples, coordinate changes and direct risk
+minimization. Check analytic moments against independent sampled batches
+at the center, turns and outer patch. On a fixed subset also compare
+the proposal with an independently solved **unpenalized** fresh MLE
+where finite and identifiable; report nonexistence, conditioning,
+stationarity and failures. Do not reuse the penalized Phase 3B solution.
+
+Log spectra before repairs. Verify support, including $T$ on its range;
+flag unsupported null components. Use a common, documented safety hold
+on invalid learner solves and report its rate and impact separately
+from ideal risks. Never silently clip a trajectory to the display patch.
+Check actual bias and noise mismatch versus displacement before treating
+$F^{-1}/m$ as an adequate approximation away from the anchor.
+
+### 6C. Freeze seven rules and calibrate on development data
+
+| ID | Gain | What it tests |
+|---|---|---|
+| A | Development-tuned fixed $\pi I$ | Strong simple control |
+| B | Adaptive scalar from the estimated innovation moment | Timing without direction |
+| C | Velocity Kalman scalar | Plan 17's movement-based alternative |
+| D | Causal matrix from the same estimator as B | Timing plus direction |
+| E | D's eigenvalues with a random axis | Whether orientation matters |
+| F | Conditional scalar oracle | Best scalar blend at this anchor |
+| G | Conditional matrix oracle | Available one-step directional benefit |
+
+**B, D and E.** Track uncentered past proposal outer products, not
+accepted steps or mean-subtracted trends. In the fixed adapter coordinates
+take a normalized exponential average of $\nu_i\nu_i^\top-B_i$ for $i<k$,
+where $B_i=F_\rho(a_i)^{-1}/m$ is the local noise model checked in 6B.
+Subtracting this model estimates old error only to the extent that local
+bias, cross moments and changing error laws permit. Compare with actual
+future innovations and oracle moments offline; no oracle corrections
+online. Do not average vectors expressed in changing whitened frames.
+
+At decision time transform this average by congruence with $W=F^{1/2}$.
+Record its two raw eigenvalues, negative mass and axis stability. Replace
+negative eigenvalues by zero to obtain $H$; let $\beta=1/m$. Use
+
+$$
+\pi_B=\frac{\operatorname{tr}H}{\operatorname{tr}H+2\beta},
+\qquad L_D=H(H+\beta I)^{-1},\qquad K_D=W^{-1}L_D W .
+$$
+
+Here B uses the trace of the same PSD estimate, not the average of
+D's gains. D is symmetric in whitened coordinates, not necessarily in the original
+chart. For E rotate its own whitened eigensystem by an independent
+uniform angle modulo $\pi$ each tick, preserving eigenvalues. Pair
+D and E exactly at common anchors; in closed loops each has its own
+history. Use the same estimator settings for B, D and E. No extra
+scalar $q$ term in this discrepancy estimate.
+
+**C.** Adapt [Plan 17's velocity policy](../mnist_experiment/plan17.md)
+to the two chart coordinates. Observe $z_k$ as a noisy level with
+covariance $B_k$ after acting. Use the full level/velocity covariance,
+constant-velocity transition, Joseph update and integrated acceleration
+noise $Q=\eta\begin{pmatrix}1/3&1/2\\1/2&1\end{pmatrix}\otimes B_0$.
+Initialize level at the inherited estimate, zero velocity,
+block covariance $\operatorname{diag}(F_0^{-1}/512,B_0)$, $q_0=1/512$.
+From the previous posterior use
+
+$$
+S_v=\hat v^\top F\hat v+\operatorname{tr}\{F(P_{vv}+Q_{zz})\},\qquad
+\pi_C=\frac{S_v+2q_k}{S_v+2q_k+2/m},\qquad
+q_{k+1}=(1-\pi_{\rm used})^2q_k+\pi_{\rm used}^2/m .
+$$
+
+Here $Q_{zz}$ is the level block of process noise. Keep the uncertainty
+contribution visible. This is a movement rule, not a forecast added to
+the learner or a claim that $q$ measures its actual covariance. Track
+the full realized error moments across replicas separately. Defer a
+forecast-then-correct controller and any SDE comparison to another study.
+
+**Development only.** Start with 16 paired paths per regime. Try fixed
+weights .005, .01, .025, .05, .1, .2, .4; EMA half-lives 8, 16, 32, 64
+ticks; $\eta=10^{-5},10^{-4},10^{-3},10^{-2}$. Use A's selected weight
+for the first 16 actions of B-E while collecting history, including C's
+$q$ updates. Rank by mean post-update predictive KL, equally weighting
+regimes. Select one shared half-life by the mean of B and D, one fixed
+weight and one Kalman scale. Resolve ties deterministically by grid
+order. Permit one recorded grid extension at a boundary on development
+only. Freeze all settings, comparisons, seeds and resource allocations
+before fresh outcomes. No online use of future schedule labels and no
+retuning from confirmation results.
+
+### 6D. Measure opportunity at the same anchor
+
+On independent pilot seeds, drive a reference history with A. Evaluate
+all seven rules as shadow decisions at the **same** pre-batch anchor
+using the same past proposals. Update C's weight bookkeeping with the
+actual reference actions. After gains are fixed, use 6B to measure
+conditional Fisher risk and verify with the same fresh observations.
+Only A advances the reference. Start with 32 independent paths per
+regime. Retain post-warm-up and whole-path summaries.
+
+- **Opportunity:** F minus G risk at identical anchors. Separate the
+  realized discrepancy axis $\theta^+-a$ from teacher velocity. Even a
+  stationary teacher can leave a realized estimation error that a
+  clairvoyant oracle can exploit. Stationarity tests *causal* noise
+  chasing, not equality of the conditional oracles.
+- **Estimation:** compare D to B and E. Measure squared Fisher cosine
+  of the estimated principal axis with the discrepancy and separately
+  with teacher motion. Flag ties, zero vectors and missing axes as
+  undefined; show coverage. Check future prediction of innovation
+  energy along both axes. Use exact risk, not the .8125 illustration,
+  as the verdict when its assumptions fail.
+- **Calibration:** show gain spectra, signal versus fresh noise,
+  proposal bias, raw negative eigenvalues and realized paired gains
+  around reversals. Distinguish poor orientation, noisy power estimates
+  and negligible headroom. Test that replacing the current or any future
+  batch cannot change a pre-batch decision.
+
+Continue to a bounded closed-loop comparison even with weak results.
+An invalid score, timing leak or failed oracle identity requires repair
+and a versioned rerun of affected units, not another tuning search.
+Publish the pilot and revised forecast before scaling up.
+
+### 6E. Follow the learners through time
+
+Run A-G on fresh paired streams, now allowing each path to use **only
+its own** accepted anchors, moments and filter state. Start with 64
+independent replicas per regime at $m=32$, in paired blocks of eight.
+Size the final panel from measured cost before opening it. No stopping
+on favorable significance. F and G receive oracle information separately
+at their own points; their closed-loop difference is not the exact
+common-anchor bound. Never select a deployable policy from F or G.
+
+For each accepted update (including holds), sum the teacher-to-learner
+predictive KL over all states and actions of the fixed law. This is an
+exact population score for that experiment, not a rescore of sampled
+training labels. The primary outcome per replica is
+
+$$
+\bar R_m=\frac1{420}\sum_{k=0}^{419}
+\sum_s\rho_s\,D_{\rm KL}\!\left(
+p_{\theta^\star_{k+1}}(\cdot\mid s)\,\Vert\,
+p_{a_{k+1}}(\cdot\mid s)\right).
+$$
+
+Lower is better. Show trajectories and paired differences with a zero
+line. Primary contrast **D minus B on the reversing line** isolates
+directional adaptation; D minus A/C tests practical value, D minus E
+orientation. Report every regime, including adverse outcomes. Use paired
+95% intervals resampling whole independent trajectories (at least 2,000
+bootstrap draws), not ticks or probe rows. Label secondary intervals
+nominal. Report separately the common-target Fisher error
+$(a_{k+1}-\theta^+)^\top F_\rho(\theta^+)(a_{k+1}-\theta^+)$,
+independent-bank KL, and paired game returns/crossings at ticks
+0, 52, 157, 210 and 420 on 32 independent common layouts. Include
+52 and 157 because the reversing line returns to the origin at both
+midpoint and end. A closer imitation need not win more rings.
+Account for learner time, scoring, oracle work,
+game tests and rendering separately.
+
+### 6F. How many observations buy the same quality?
+
+Changing the number of ticks also changes the teacher. Instead replay
+the same 420-tick clock at $m=8,16,24,32,48,64$, using nested prefixes
+of the same per-tick draws, not a single variable-length random stream.
+Reuse the $m=32$ fresh units. On both moving regimes run A-D only;
+freeze the 6C settings,
+varying the known batch-size terms, not the path or the estimator's
+memory in ticks. This is efficiency for the locked policies, not a
+fully retuned optimum at every budget.
+
+Prespecify the target in each moving regime as **A's mean $\bar R_{32}$**
+on the same paired replicas. Show mean KL versus $420m$ new labels and
+the target line with an explicit legend. Report the smallest tested
+budget meeting or beating it, the adjacent bracket and, only for a
+clear monotone crossing, a descriptive linear interpolation in labels.
+At crossing $m_{\rm eq}$, online savings are $1-m_{\rm eq}/32$; include
+negative savings and show the effect of counting initialization. Also
+show elapsed learning time to matched quality. Do not extrapolate or
+force a fit: distinguish below-grid, not reached and ambiguous crossings.
+Recompute the target and crossings inside each paired bootstrap draw;
+report unresolved fractions, not a good-looking interval conditional
+on success. A shared point at $m=32$ is not independent evidence.
+Retain the fixed-budget results even if savings cannot be determined.
+
+### 6G. Exhibit, report and closeout
+
+Add one interactive **directional adaptation** exhibit on the exact
+saddle. Start with the reversing line and a prespecified independent
+illustration seed. Show the white teacher and actual scalar B and matrix
+D paths with clear labels, a common clock and independent trail toggles.
+Compare their responses to the same small Fisher-unit circle: at each
+anchor draw $DX(a)K F^{-1/2}v$ in the tangent plane for unit $v$, with
+a common display scale. B gives a circle and D can give an ellipse, line
+or point. Show the ungained reference and explain that this is a local
+response, **not** a confidence region. Never manufacture anisotropy.
+Permit pause, single-step, scrub and free camera. Check offline desktop
+and phone rendering, clock, ellipse axes, recorded paths and all earlier
+scenes. Publish a new portable bundle without changing any old release.
+No new film series required.
+
+Append a short, human-readable Phase 6 research section to
+`plan25_results.ipynb` without disturbing the art or owner edits. Date
+the earlier "not run" note to its original release. Lead with progress,
+budget, warnings and the A-G key. Show the three motion laws, pilot
+headroom versus recovered advantage, a paired effect plot, sample curves
+and a link to the exhibit. End with three plain-language answers to
+the opening questions and the cost. Keep diagnostics in linked files.
+Update on milestones, warnings and every five active minutes. A neutral
+or negative answer is a complete result.
+
+### Phase 6 budget and recovery
+
+| Stage | Provisional active minutes | First inspection |
+|---|---:|---|
+| 6A. Inputs, smoke, timing and recovery | 20-30 | Motion and checkpoint parity |
+| 6B. Proposal and oracle checks | 40-65 | Bias, covariance and risk |
+| 6C. Development | 60-90 | Locked settings and warnings |
+| 6D. Common anchors | 40-65 | Recoverable directional advantage |
+| 6E. Paired closed loops | 80-125 | Fresh tracking contrasts |
+| 6F. Sample equivalence | 60-95 | Matched-quality brackets |
+| 6G. Exhibit and publication | 60-90 | Portable viewer and conclusion |
+| **Working forecast** | **360-560** | **6 h to 9 h 20 min; 40 min reserve at the upper end** |
+
+This replaces the pilot-only estimate for a full execution. Profile
+batched float64 computation, exact moment sums, artifact I/O and viewer
+validation. Reforecast after smoke and 6D. Do not fill spare hours for
+their own sake. Keep **600 active minutes total across restarts**,
+excluding coding and downtime. Reserve closeout time before starting
+each block. If necessary reduce extra game checks, then thin the budget
+grid symmetrically around 32, then use fewer complete paired blocks
+(prefer at least 32 fresh replicas per regime). Preserve all regimes,
+controls, numerical checks and uncertainty reporting. Decide reductions
+by throughput alone, record omissions, and leave unfinished work
+resumable rather than silently exceeding the ceiling.
+
+**Assume the tower can lose power between any two writes.** Follow
+[Recovery and the Notebook](#recovery-and-the-notebook) with a separate
+Phase 6 ledger. Provide `start --resume`, status, graceful pause and
+report-only commands with exact examples in the run guide. Resume must
+not depend on a live terminal, editor, notebook state or graceful exit.
+
+- Seed by panel, regime, replica, tick and randomness source, never worker
+  order. The 6E and 6F fresh panel shares one namespace, including initial
+  labels and motion. Use separate prefixes for states and action uniforms
+  so neither a new method nor a different $m$ shifts subsequent draws.
+  Persist the resolved config, input hashes, frozen development
+  decisions, paired block manifest, tick cursor and named RNG states or
+  deterministic keys. Include every learner, EMA numerator and mass,
+  Kalman means/covariances, $q$, accumulated metrics and budget.
+- Commit a consistent paired snapshot at least once per minute or use
+  shorter deterministic replayable units. Flush and atomically publish
+  on the same filesystem, retaining the previous valid generation.
+  Heartbeat the active-time ledger separately; bound and charge any
+  unrecorded tail conservatively, never the whole offline interval.
+- On restart acquire an exclusive writer lock, validate inputs and
+  sealed units, ignore torn temporaries and restore the last verified
+  boundary. Replay only missing work. Never double-count labels or
+  metrics, overwrite a sealed result or mix numerical versions. Rebuild
+  the notebook from validated outputs, not vice versa.
+- Before scaling, hard-stop a smoke worker mid-block and interrupt
+  publication, then resume. Compare paired draws, gains, observer state,
+  trajectories, selections and final summaries against uninterrupted
+  execution; test repeated resume and mismatched-input rejection. Leave
+  a short restart note with the exact command and remaining allowance.
+
+### Phase 6 closeout
+
+The separate `gain-v1` run completed in **15.1 active minutes** on CPU,
+including the game checks, isolated rule timing and browser validation.
+It retained all planned conditions, all six label budgets and 64 fresh
+paired streams per regime. No phases of the original production were
+recomputed. The forced-stop smoke restored the matched trajectories
+exactly. See the [results notebook](plan25_results.ipynb) for the full
+paired comparisons, sample curves and offline exhibit.
+
+**An exploitable axis existed, but the matrix learner did not win.**
+At the same anchors on the reversing line, the matrix oracle reduced
+conditional risk by .00203 versus the scalar oracle. The causal matrix
+recovered about 19% of that gap over its causal scalar comparator and
+beat its shuffled-axis match. On fresh learner trajectories, however,
+its primary D-B contrast was **+.00099 predictive KL**
+(paired 95% interval **[+.00075, +.00122]**); positive is worse.
+The D-E difference on the line still favored D, so the orientation
+helped without making the whole gain rule better than B. At the
+eight-label budget, some causal paths took very large steps before
+their Fisher solves became unsupported. Those failures were retained,
+not clipped out of the comparison. No 32-label confirmation path held
+because of an invalid solve.
+
+At matched quality against fixed $\pi$ at 32 labels per update, the
+adaptive scalar saved about **15.4% [12.6%, 18.7%]** on the reversing
+line and velocity Kalman saved **8.0% [6.8%, 9.5%]** on the spiral.
+Their isolated learning time ratios were about 1.08 and 1.12 at those
+equivalent budgets. These are separate regime-specific interpolations,
+not evidence of a single selector that knows the regime. For D, the
+line savings interval included zero and the spiral required about
+76% more labels. The EMA and Kalman settings landed at the high ends
+of their development grids, so conclusions are about the locked rules
+and tested settings. The new offline bundle verifies the response
+ellipses on desktop and phone and preserves all 19 earlier scene
+packets byte-for-byte.
 
 ## Wall-Clock Forecast
 
@@ -572,7 +948,7 @@ same ledger after a restart.
 | 4. Full training and endpoint view | 0.75-2.00 | Free Flight draft and retained movement |
 | 5. Viewer checks, masters, exports and replay | 0.80-2.50 | Final gallery and portable bundle |
 | **Production total** | **3.00-9.00** | **First Film 1 cut after 1.10-3.50 hours** |
-| 6. Optional gain pilot, separately authorized | 1.00-3.00 | One-step alignment and paired risk; reforecast before extending |
+| 6. Original pilot only (superseded) | 1.00-3.00 | See the separate [full study budget](#phase-6-budget-and-recovery) |
 
 The main uncertainties are batched game speed, the cost of many small
 optimizer steps and browser capture at master resolution. Time a full
@@ -1207,3 +1583,343 @@ public projection film, 1080p master and fixed-camera reconstruction.
 The isolated desktop and phone checks passed, the public film replay
 was byte-identical, and all 11 prior scene packets were carried into the
 new gallery byte-for-byte. The prior releases remain sealed.
+
+## Phase 9: Free Flight: The Living Terrain
+
+**Motivation.** How much of the landscape is really there? How much of
+the journey is the particular luck of one learner? Let the viewer ask
+both questions independently. Reveal finer structure in the fitted
+family of policies while keeping the learner still. Then hold the terrain
+fixed and watch the recorded learner and a low-noise reference leave
+the same starting point. Their separation is a result, not a visual
+target. Do not force them to meet, diverge or stay on the sheet.
+
+The owner's preferred **Acquisition / Quadratic / Projection** is a
+scientifically useful starting point. The Phase 8 acquisition quadratic
+reduced blocked prediction error by 91.8% versus the fit-set mean. The
+three-axis frame retained 95.1% of squared gold offsets from the endpoint
+and 76.9% of squared steps. Neither statistic measures local isometry.
+Even on the 704 of 1,600 cells with all four corners inside the coordinate
+hull, median / p95 length errors on the unused diagonals were **14.5% /
+61.7%** in projection and **1.1% / 6.5%** in metric reconstruction. Give
+the reader a way to see that trade-off as the surface changes.
+
+**Handoff.** Sol implements and supervises a separately versioned
+interactive exhibit after kickoff. **Five active wall-clock hours total**
+including validation and publication. Reuse the sealed inputs; do not
+replace *The Terrain*, the Phase 6 gallery or any prior release.
+This is an illustration of the locked reward learner, not a new gain,
+LFU or performance comparison. Leave the mathematical overview unchanged.
+
+### 9A. Recover the scene and time the expensive work
+
+- Verify Phase 7's gold initial checkpoint (actor, critic, both Adam
+  states and clock), recorded weights and predictions, frozen game,
+  32-episode batch law, and both Phase 1C banks. Verify Phase 8's two
+  windows, fitted coordinates, domains, frames, mesh conventions and
+  affine/quadratic packets. Reproduce selected gold positions and the
+  quadratic reference numbers above. Use named seeds for all new work.
+- Keep **one** gold trajectory and **one** reference started at update
+  zero. Acquisition is their prefix through 200; Complete runs through
+  1,000. The two windows have different gold-fitted charts, not different
+  initializations. No restarting white at a later gold checkpoint.
+- Smoke-test a short reference, a smooth endpoint, an intermediate fit
+  and a detailed fit through both displays. Profile real rollouts,
+  gradient accumulation, one mesh and one reconstruction. Compare CPU
+  batching with GPU only if useful. Publish measured cost and an updated
+  allocation before scaling. Continue the geometry work independently
+  if the reference needs repair.
+
+### 9B. Estimate the learner's fluid dynamics
+
+**Which flow?** The optimization objective does not uniquely prescribe a
+path. The recorded actor and critic each took one clipped Adam step per
+32 complete episodes, not a converged minimization at every update.
+Use a small-step limit of **that training routine**, not natural gradient
+flow, the authored Phase 3A spiral, an average of trained networks, or a
+smoothed gold path. This is not the controlled LAN limit in the overview.
+
+Let $Y$ contain actor and critic parameters and each optimizer's first
+and second moments. At fixed $Y$, draw independent on-policy batches
+$\xi$ from the locked game. For each parameter block $w$, let $g_w(Y,\xi)$
+be its **loss gradient after clipping that block separately**, exactly
+as in `crosswind/training.py`. Keep the original discount, time weights,
+entropy term, detached pre-update baseline, critic targets, reductions
+and clipping thresholds. The critic influences training, not the policy
+Fisher. Define the conditional moments
+
+$$
+G_w(Y)=\mathbb E[g_w\mid Y],\qquad
+H_w(Y)=\mathbb E[g_w^{\odot 2}\mid Y].
+$$
+
+Estimate both from the same $J$ independent **32-episode** batches at
+the same frozen joint state. Vectorization is welcome; averaging the
+unclipped gradients first, squaring their average, or stepping Adam
+between batches changes the process. Preserve the within-batch noise
+contribution to $H_w$. The drift of the moment state, not the mean of
+separately normalized finite Adam steps, defines this reference.
+
+Measure $t$ in original update units. For each block take the recorded
+learning rate $\alpha$, Adam coefficients $\beta_i$, denominator
+$\epsilon$ and rates $\gamma_i=-\log\beta_i$. With zero initial moments
+the proposed joint deterministic limit is, componentwise,
+
+$$
+\begin{aligned}
+\dot m &= \gamma_1(G_w(Y)-m), &
+\dot v &= \gamma_2(H_w(Y)-v),\\
+\widehat m(t)&=m(t)/(1-e^{-\gamma_1t}), &
+\widehat v(t)&=v(t)/(1-e^{-\gamma_2t}),\\
+\dot w &=-\alpha\,\widehat m(t)/
+                 \big(\sqrt{\widehat v(t)}+\epsilon\big).
+\end{aligned}
+$$
+
+This specifies the scaling: for step $h$ use $h\alpha$ and $\beta_i^h$
+so both learning and memory have the same physical clock as $h$ falls.
+With locally regular drift and bounded conditional noise, moment
+increments have variance of order $h^2/J$ away from the initial boundary.
+Treat this as a numerical fluid approximation, not a convergence theorem
+about arbitrary neural training or the expected finite-step trajectory.
+
+**Integrator.** Start with exponential moment updates at frozen $Y$,
+e.g. $m^+=\beta_1^h m+(1-\beta_1^h)\widehat G_w$, analogously for
+$v^+$ using the raw second moment. Update both parameter blocks using
+the new moments bias-corrected at $t+h$. Use stable exponential differences,
+never divide by zero at $t=0$, and keep epsilon outside the square root.
+Accumulate moments in float64. At $h=1,J=1$ check against the existing
+trainer on identical batches, including the first step, later updates,
+clipping, bias correction and optimizer state. Test a known constant
+gradient and a zero-mean noisy gradient with nonzero second moment.
+
+**Qualify the white curve.** Profile first on acquisition. Start with
+$J=8,16$ at $h=1$ and compare $h=1,1/2$ at fixed $J$. Use nested
+draws and coupled episode randomness where possible, preserving
+independence within each integration. Check an independent repeat of
+the candidate reference. Increase $J$ or halve $h$ again if warranted
+by the larger discrepancy and measured time. Record the effective
+episode count, numerical steps and original update clock separately.
+A finer solver uses more simulated data; white is not a matched-budget
+competitor to gold.
+
+At identical integer times compare paths in **full** $Z$ space, before
+projection. Report RMS, p95 and endpoint differences, separately for
+batch refinement, step refinement and independent replication. Normalize
+by the window's RMS gold displacement from initialization; retain raw
+units and flag a vanishing denominator. Check the diagnostic bank too.
+Use RMS below 5% and p95 below 10% of that scale for each check as
+provisional exhibit tolerances, not confidence bounds. Inspect early
+transients and convergence trends; qualify each window separately.
+Reserve **Estimated fluid flow** for a stable, checked approximation.
+Otherwise label a numerically valid path **Estimated mean-dynamics
+reference**, give its $J,h$ and unresolved checks, and do not attribute
+gold-white separation solely to sampling noise. Prefer a qualified
+acquisition reference to an unverified long one. End a partial reference
+at its last valid tick; never extend it with gold.
+
+### 9C. Reveal detail without changing the journey
+
+For each window keep the Phase 8 gold-only coordinates $c_i$, chart
+domain, signs, prediction-space frame and fixed probes. Neither white
+nor cyan participates in fitting, projection selection or tuning the
+surface. A different detail level changes the family of weights, not
+the coordinate system, camera, data or clock.
+
+Use one fixed, sufficiently smooth bivariate spline space containing all
+total-degree-two polynomials. Fit the recorded **weights** by
+
+$$
+\widehat\Phi_\lambda=\arg\min_{\Phi}
+\left\{\frac1n\sum_i\|\theta_i-\Phi(c_i)\|_2^2+
+\frac{\lambda}{|\Omega|}\int_\Omega\|D^3\Phi(c)\|_F^2\,dc\right\},
+\qquad S_\lambda(c)=Z(\widehat\Phi_\lambda(c)).
+$$
+
+Use the full third derivative tensor: squared contributions from
+$xxx,xxy,xyy,yyy$ have weights $1,3,3,1$. Penalizing only the two pure
+derivatives leaves unwanted mixed polynomials unpenalized. On a connected
+rectangle the intended null space consists exactly of the six quadratic
+terms from 8B. Verify this numerically. Use the sealed quadratic fit at
+the smooth endpoint ($\lambda\to\infty$), **not** an ill-conditioned
+huge penalty. Retain affine as a separate, inexpensive reference outside
+the slider, remembering the last spline setting when switching back.
+
+- Start with a modest tensor-product cubic B-spline basis with simple
+  interior knots and continuous second derivatives. Freeze knots within
+  a sweep. Document coordinate normalization, derivative units and
+  penalty quadrature. Use a common chart scale or transform derivatives
+  back to the original units. Factor the augmented least-squares system
+  once per design/penalty and solve all weight columns in blocks by
+  stable QR/SVD or equivalent. Log rank, conditioning and effective
+  degrees of freedom. Test quadratic reproduction and mixed derivatives.
+- Begin with about **16 measured stops** from quadratic to detailed,
+  spaced by effective degrees of freedom or log penalty, not raw
+  $\lambda$. Pilot the range on training geometry, ending before
+  numerically unsupported interpolation. More detail need not be
+  better. Keep levels with similar effective complexity comparable
+  across windows, without implying equal raw penalties have that meaning.
+- Repeat 8B's blocked reconstruction procedure per stop: refit mean,
+  PCA, scaling, spline design and regression on the retained snapshots;
+  never leak the omitted block into a fold. Evaluate through the real
+  network and check the same decoded weights on the diagnostic bank.
+  This is reconstruction from observed coordinates, not prediction of
+  the next policy. Show the full curve, not just its maximum.
+
+### 9D. Measure what each picture preserves
+
+For every measured stop use 8C's grid, support convention, derivative
+checks, curvature qualification and mesh validation. Recompute
+$g_\lambda=(DS_\lambda)^\top DS_\lambda$ with the exact action-summed
+policy Fisher. Include the spline's second derivatives. Check the
+quadratic limit, representative knot neighborhoods and roughest stop
+under refinement. Keep a shared signed curvature scale, marking unstable
+or saturated regions. Color describes the measured policy surface, not
+the apparent bends in the 3D rendering.
+
+1. **Projection:** apply the unchanged three-axis map to the evaluated
+   surface and to both actual prediction paths. It is legitimate for
+   white or gold to leave the terrain. Report retained motion for each
+   independently. Changing detail must leave both projected paths fixed.
+2. **Metric reconstruction:** reuse 8D's solver and diagnostics. Align
+   neighboring meshes by rigid pose for visual continuity, without
+   stretching. Check folds, creases and intersections at every stop.
+   Hold out the same diagonal orientation from fitting and candidate
+   choice. If a level cannot be qualified, flag it explicitly and
+   offer projection rather than silently substituting another surface.
+
+**Geometry fidelity.** Place three compact, legible values beside the
+detail slider, updated atomically with the displayed mesh:
+
+| Readout | Definition |
+|---|---|
+| Prediction reconstruction | Phase 8B pooled blocked $R_{\rm rec}^2$, as a percentage, including negative results |
+| Median length distortion | Median absolute relative 3D length error on unused diagonals in supported cells |
+| 95th-percentile distortion | p95 of those same errors; lower is better |
+
+Here **supported** means a regular cell with all four corners inside
+the convex hull of that window's gold coordinates. Compare the 3D
+diagonal chord to the integrated Fisher length along the corresponding
+chart diagonal. Show valid / eligible counts and excluded regions;
+never improve apparent fidelity by silently dropping cells. Give
+whole-grid results and common-valid-cell comparisons in the report.
+The hull can contain unvisited holes. Keep the faded extrapolation,
+optional support boundary and nearest-sample diagnostic. A missing
+number reads **Unavailable**, not zero. Switching rendering changes
+distortion, not prediction reconstruction. Check the opening numerical
+example against the sealed quadratic data before releasing the slider.
+
+### 9E. The interactive exhibit
+
+Open on **Acquisition / Projection**. Use the existing quadratic as
+the visual baseline and safe default. Inspect a contact sheet with and
+without trails at the same camera and scale. Prefer a nearby qualified
+detail level only if it reveals coherent additional features while
+preserving a clean silhouette, readable depth and credible fidelity.
+Record the choice and its diagnostics. Do not chase peak reconstruction,
+maximum roughness or dramatic separation of the two learners.
+
+- Give **Gold: Recorded learner** and **White: Reference** independent
+  visibility controls, both initially on when available. White's key
+  must use the earned label from 9B. Allow a truly bare surface. Keep
+  cyan optional and off. Preserve scrub position, playback and the
+  free camera while adjusting detail. Keep Phase 8's window clamp,
+  orbit, zoom, fixed view, single-step and reset.
+- In metric mode neither learner generally has a unique location on the
+  reconstructed sheet. Retain independent switches but explicitly
+  label their distinct neutral traces **Fitted learner route** and
+  **Fitted reference route**. Map each path's own encoded coordinates
+  onto the displayed triangulation. Break outside the mesh and at invalid
+  cells, distinguish extrapolation and report coverage. No snapping to
+  the boundary, invented continuation or unmarked gold/white overlays.
+- Precompute meshes, colors, masks, paths and readouts offline. Load
+  adjacent stops on demand with a bounded cache. Prefer responsive
+  measured stops to a heavy continuous morph. Any tween is presentation
+  only: never interpolate scientific readouts, bridge invalid geometry
+  or present an intermediate frame as a measured fit. Test rapid slider
+  reversals for stale loads, memory growth, label overlap and dropped
+  input on desktop and phone.
+- Open the exhibit description in ordinary language, then explain the
+  reference clock, why Adam matters, what the spline changes, and the
+  difference between reconstruction and distortion. Publish a new
+  portable gallery, preserving earlier packets, with a poster and
+  comparison stills. Check isolated offline playback, camera, independent
+  toggles, both windows and displays, every detail stop and legacy
+  scenes. The interactive piece is the deliverable; no new film series
+  is required.
+
+### Phase 9 forecast and handoff
+
+| Stage | Active minutes | First inspection |
+|---|---:|---|
+| 9A. Verify, smoke and profile | 5-15 | Reproduced positions, baseline readout and measured forecast |
+| 9B. Joint reference and convergence | 55-140 | Gold and white at equal update times; refinement errors |
+| 9C. Spline ladder and blocked checks | 5-20 | Detail versus reconstruction |
+| 9D. Fisher geometry and both displays | 35-75 | Contact sheet, folds and distortion versus detail |
+| 9E. Viewer, verification and report | 15-30 | Portable gallery and conclusion |
+| **Working total** | **115-280** | **300-minute ceiling, including recovery and at least 20 minutes of contingency at the high estimate** |
+
+These are planning estimates, excluding authoring and deliberate pauses.
+Phase 7 captured two 1,000-update learners in about 110 seconds; a
+Phase 8 coarse patch took about a minute. Neither measures a refined
+joint flow or a spline ladder. Reforecast after the first acquisition
+comparison and paired mesh. Protect publication time. If pressed, drop
+extra solver candidates, reduce the number of intermediate stops and
+prioritize acquisition convergence over extending white through 1,000.
+Keep both windows of terrain, the affine and quadratic endpoints as
+separate choices, both rendering strategies, honest qualification and
+independent trail controls. Do not spend unused hours by default.
+
+Follow [Recovery and the Notebook](#recovery-and-the-notebook). Use one
+active-time ledger across restarts, verified immutable units per path
+refinement and mesh, and explicit `--resume`. Save the joint state,
+physical time, accepted samples, integration grid and named random
+streams at atomic boundaries. Check interrupted versus uninterrupted
+smoke results, including a lost worker during batch accumulation.
+Allow Sol to repair numerical or viewer defects, change integration
+and spline implementations within the defined estimands, and adapt
+resolution to measured cost. Record consequential changes. Do not
+alter the gold trajectory, game or probe law to rescue a picture.
+
+Append a concise, live Phase 9 notebook section after the existing
+exhibits. Start with a visual comparison and progress; show the two
+convergence checks, the fidelity curves, recommended default, supporting
+coverage, measured time and offline viewer link. End with what we can
+trust about the terrain and reference separately. Leave a usable,
+clearly labeled partial exhibit if a harder numerical check fails.
+
+### Phase 9 closeout
+
+`living-v1` completed in **80.1 active minutes**, including recovery,
+concurrent mesh measurement, and final browser checks. No prior run,
+game setting, or gold path was changed. The reference resumed cleanly
+after a terminated worker and continued from its sealed physical-time
+checkpoints. No GPU training or browser-side fitting was needed.
+
+**White earns the estimated fluid-flow label in both windows.** At
+16 original-size batches per state, the acquisition repeat exceeded
+the tolerance, though step refinement passed. The production path uses
+64 independent 32-episode batches per drift estimate and a half-update
+integration step. The worst bank/check RMS and p95 errors were
+**4.34% / 7.97%** for Acquisition and **4.37% / 6.36%** for Complete,
+relative to gold's window-specific RMS displacement. These are
+numerical agreement checks, not a confidence band or a LAN limit
+for the recorded learner.
+
+**Detail earned its place mainly in Complete.** The primary-bank
+blocked reconstruction score increased from **69.9% to 74.5%** over
+the Complete spline ladder; the diagnostic bank increased from 69.1%
+to 73.5%. Acquisition remained near 92%. Retain
+**Acquisition / Quadratic / Projection** as the opening view after the
+fixed-camera comparison: the original silhouette is legible, leaves
+room for both paths, and reduces blocked squared prediction error by
+91.8% relative to the fit-set mean. The same quadratic had p95 supported
+length distortion of 61.7% in projection and 6.5% in reconstruction.
+The roughest Acquisition metric view failed its finer-grid check and
+is explicitly unavailable; its projection remains available.
+
+The [results notebook](plan25_results.ipynb) links the offline gallery,
+fidelity curves, fixed-camera contact sheet and audit records. The
+final ZIP has 16 measured stops per window plus separate Affine
+references, 67 new scene packets, and all 20 earlier packets
+byte-for-byte. The isolated desktop and phone checks passed.

@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import argparse
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -18,6 +19,8 @@ from .descriptions import LANDSCAPE_KEYS, TERRAIN_KEYS
 
 ORIGINAL_KEYS = ("tracking", "whole", "sde-small", "whole-global", "sde", "sde-large", "adapter")
 TERRAIN_DEFAULT = "terrain-acquisition-quadratic-projection"
+GAIN_KEY = "directional-adaptation"
+LIVING_KEY = "living-terrain"
 
 
 @contextmanager
@@ -194,13 +197,241 @@ def _terrain(page, key, size, output, allow_unavailable):
     assert page.locator("#film-time").text_content() == "Update 200 / 1000"
 
 
+def _gain(page, key, size, output, _allow_unavailable):
+    packet = page.evaluate("() => fetch('./scene.json').then(r => r.json())")
+    last = len(packet["clockTimes"]) - 1
+    opening = page.evaluate("crosswind.state()")
+    assert opening["mode"] == "free" and opening["index"] == 0
+    assert opening["surfaceTriangles"] > 0 and not page.locator("#variants").is_visible()
+    assert page.locator("audio, video").count() == 0
+    for update in (0, last // 2, last - 1, last):
+        state = _scrub_update(page, update)
+        assert state["index"] == update
+        assert page.locator("#film-time").text_content() == f"Update {update} / {last}"
+        for i, role in enumerate(("scalar", "matrix")):
+            if update == last:
+                assert state["responses"][i] is None
+                continue
+            response = state["responses"][i]
+            expected = packet["gainResponse"][role][update]["semiaxes"]
+            assert response["center"] == state["heads"][i + 1]
+            assert response["semiaxes"] == expected
+            assert response["point"] == (expected[0] == 0)
+    page.get_by_role("button", name="Previous sample").click()
+    assert page.evaluate("crosswind.state().index") == last - 1
+    page.get_by_role("button", name="Next sample").click()
+    assert page.evaluate("crosswind.state().index") == last
+
+    snapshot = _scrub_update(page, last // 2)
+    for i, label in enumerate(("Teacher trail", "B trail", "D trail")):
+        control = page.get_by_label(label, exact=True)
+        control.uncheck()
+        hidden = page.evaluate("crosswind.state()")
+        assert hidden["segments"] == [0 if j == i else n for j, n in enumerate(snapshot["segments"])]
+        assert hidden["heads"] == snapshot["heads"] and hidden["responses"] == snapshot["responses"]
+        control.check()
+    toggle = page.get_by_label("Responses", exact=True)
+    toggle.uncheck()
+    assert page.evaluate("crosswind.state().responses") == [None, None]
+    toggle.check()
+    assert page.evaluate("crosswind.state().responses") == snapshot["responses"]
+    assert page.locator("#gain-key").is_visible()
+    _terrain_frame(page, f"{key}-{size[0]}", output)
+
+    canvas = page.locator("#world canvas")
+    canvas.scroll_into_view_if_needed()
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    if size[0] < 600:
+        cdp = page.context.new_cdp_session(page)
+        for event, points in (("touchStart", [{"x": x, "y": y}]),
+                              ("touchMove", [{"x": x + 60, "y": y + 20}]), ("touchEnd", [])):
+            cdp.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 60, y + 20, steps=4)
+        page.mouse.up()
+    page.wait_for_function("prior => crosswind.state().camera.some((v,i) => v !== prior[i])", arg=snapshot["camera"])
+    page.get_by_role("button", name="Play", exact=True).click()
+    page.wait_for_function("prior => crosswind.state().index > prior", arg=snapshot["index"])
+    if page.evaluate("crosswind.state().playing"):
+        page.get_by_role("button", name="Pause", exact=True).click()
+    assert not page.evaluate("crosswind.state().playing")
+
+
+def _living(page, series, size, output):
+    def state():
+        return page.evaluate("crosswind.state()")
+
+    def wait(scene_id):
+        page.wait_for_function("id => crosswind.state().view === id", arg=scene_id)
+        assert state()["surfaceTriangles"] > 0, scene_id
+
+    def button(control, value):
+        page.locator(f'#variants [data-{control}="{value}"]').click()
+
+    detail = page.locator("#living-detail")
+
+    def set_detail(index):
+        detail.evaluate("""(e, i) => {
+          e.value = i;
+          e.dispatchEvent(new Event('input', {bubbles: true}));
+        }""", index)
+
+    opening = state()
+    assert opening["view"] == series["default"] and opening["mode"] == "free" and opening["index"] == 0
+    gold, white, cyan = [page.locator(f"#living-{name} input") for name in ("gold", "white", "cyan")]
+    assert gold.is_checked() and white.is_checked() and not cyan.is_checked()
+    _scrub_update(page, 150)
+    if page.locator("#living-reference-end").is_visible():
+        end = int(page.locator("#living-reference-end").inner_text().rstrip(".").split()[-1])
+        if end < 200:
+            terminal = _scrub_update(page, end + 1)
+            assert terminal["heads"][1] is None
+            _scrub_update(page, min(150, end))
+    _terrain_frame(page, f"{LIVING_KEY}-{size[0]}-paths", output)
+    if output and size[0] >= 600:
+        page.locator("#portrait").screenshot(path=str(output / "poster.png"))
+        page.locator("#living-controls").screenshot(path=str(output / "fidelity.png"))
+    gold.uncheck()
+    assert state()["heads"][0] is None and not state()["segments"][0]
+    if white.is_visible():
+        before = state()["segments"][1]
+        white.uncheck()
+        assert state()["heads"][1] is None and not state()["segments"][1]
+        white.check()
+        assert state()["segments"][1] == before and not state()["segments"][0]
+        white.uncheck()
+    assert not any(state()["heads"]) and not any(state()["segments"])
+    _terrain_frame(page, f"{LIVING_KEY}-{size[0]}-bare", output)
+    gold.check()
+    if white.is_visible():
+        white.check()
+
+    # Orbit before switching; check both stored pose and actual canvas motion.
+    canvas = page.locator("#world canvas")
+    canvas.scroll_into_view_if_needed()
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    snapshot = state()
+    if size[0] >= 600:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 55, y + 15, steps=3)
+        page.mouse.up()
+        page.mouse.wheel(0, -120)
+    else:
+        session = page.context.new_cdp_session(page)
+        for event, points in (("touchStart", [{"x": x, "y": y}]),
+                              ("touchMove", [{"x": x + 55, "y": y + 15}]), ("touchEnd", [])):
+            session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        session.detach()
+    page.wait_for_function("p => crosswind.state().camera.some((v,i) => Math.abs(v-p[i]) > 1e-5)", arg=snapshot["camera"])
+    pose = state()
+
+    for period in ("acquisition", "complete"):
+        block = series["periods"][period]
+        button("period", period)
+        page.wait_for_function("p => crosswind.state().view.startsWith(p + '-')", arg=period)
+        for method in ("projection", "metric"):
+            stops = block["stops"]
+            usable = [i for i, stop in enumerate(stops) if stop[method]]
+            button("strategy", "projection")
+            if state()["detail"] == "affine":
+                page.locator("#living-affine").click()
+            if usable:
+                set_detail(usable[0])
+                wait(stops[usable[0]]["projection"])
+                button("strategy", method)
+                for i in usable:
+                    set_detail(i)
+                    wait(stops[i][method])
+                    view = state()
+                    assert view["mode"] == pose["mode"] and view["index"] == pose["index"]
+                    for key in ("camera", "cameraTarget"):
+                        assert max(abs(a - b) for a, b in zip(view[key], pose[key])) < 1e-8, key
+                    assert view["cameraZoom"] == pose["cameraZoom"]
+                    assert view["fidelity"]["valid"] <= view["fidelity"]["eligible"]
+                    assert page.locator("#fidelity-coverage").inner_text() == (
+                        f"{view['fidelity']['valid']} / {view['fidelity']['eligible']}")
+                    assert page.locator("#fidelity-reconstruction").inner_text() != ""
+                    assert page.evaluate("() => document.body.scrollWidth === innerWidth")
+                if method == "metric" and len(usable) < len(stops):
+                    before = state()["view"]
+                    set_detail(next(i for i in range(len(stops)) if i not in usable))
+                    assert page.locator("#view-status").is_visible() and state()["view"] == before
+            elif method == "metric" and block["affine"]["metric"]:
+                page.locator("#living-affine").click()
+                wait(block["affine"]["projection"])
+                button("strategy", "metric")
+                wait(block["affine"]["metric"])
+                page.locator("#living-affine").click()
+                assert page.locator("#view-status").is_visible()
+                continue
+            if block["affine"][method]:
+                page.locator("#living-affine").click()
+                wait(block["affine"][method])
+                page.locator("#living-affine").click()
+                wait(stops[usable[-1]][method])
+
+    button("period", "complete")
+    page.wait_for_function("crosswind.state().view.startsWith('complete-')")
+    button("strategy", "projection")
+    last = len(series["periods"]["complete"]["stops"]) - 1
+    final_id = series["periods"]["complete"]["stops"][last]["projection"]
+    if state()["detail"] == "affine":
+        page.locator("#living-affine").click()
+    set_detail(last)
+    wait(final_id)
+    _scrub_update(page, 700)
+    button("period", "acquisition")
+    page.wait_for_function("crosswind.state().view.startsWith('acquisition-')")
+    assert state()["index"] == 200
+    button("period", "complete")
+    returned = min(last, len(series["periods"]["acquisition"]["stops"]) - 1)
+    wait(series["periods"]["complete"]["stops"][returned]["projection"])
+    set_detail(last)
+    wait(final_id)
+    last_id = final_id
+    first_id = series["periods"]["complete"]["stops"][0]["projection"]
+    _scrub_update(page, 75)
+    page.get_by_role("button", name="Play", exact=True).click()
+    if last:
+        set_detail(0)
+        wait(first_id)
+        for i in (last, 0, last, 0, last):
+            set_detail(i)
+        wait(last_id)
+        assert state()["playing"] and state()["index"] >= 75
+    assert page.evaluate("crosswind.cache().cached <= crosswind.cache().limit && crosswind.cache().pending <= 2")
+    page.get_by_role("button", name="Pause", exact=True).click()
+    page.locator('[data-camera="fixed"]').click()
+    assert state()["mode"] == "fixed"
+    stepped = _scrub_update(page, 100)
+    page.locator("#next").click()
+    assert state()["index"] == stepped["index"] + 1
+    page.locator("#prev").click()
+    assert state()["index"] == stepped["index"]
+    page.locator("#reset").click()
+    page.reload()
+    page.wait_for_function("window.crosswind?.ready === true")
+    assert state()["view"] == last_id
+
+
 def check(bundle, browser_path, output, *, require_landscape=False, require_originals=False,
-          require_terrain=False, allow_unavailable=False):
+          require_terrain=False, require_gain=False, require_living=False, allow_unavailable=False):
     with zipfile.ZipFile(bundle) as archive:
         files = set(archive.namelist())
+        living = json.loads(archive.read(f"{LIVING_KEY}/series.json")) if f"{LIVING_KEY}/series.json" in files else None
     originals = [key for key in ORIGINAL_KEYS if f"{key}/scene.json" in files]
     landscape = [key for key in LANDSCAPE_KEYS if f"{key}/scene.json" in files]
     terrain = [key for key in TERRAIN_KEYS if f"{key}/scene.json" in files]
+    gain = f"{GAIN_KEY}/scene.json" in files
+    if require_living and not living:
+        raise ValueError("Missing Living Terrain series")
+    if require_gain and not gain:
+        raise ValueError(f"Missing gain exhibit: {GAIN_KEY}")
     if require_originals and len(originals) != len(ORIGINAL_KEYS):
         raise ValueError(f"Missing original exhibits: {', '.join(set(ORIGINAL_KEYS) - set(originals))}")
     if landscape or require_landscape:
@@ -213,7 +444,7 @@ def check(bundle, browser_path, output, *, require_landscape=False, require_orig
             raise ValueError(f"Missing terrain views: {', '.join(key for key in TERRAIN_KEYS if key not in terrain)}")
         if TERRAIN_DEFAULT not in terrain:
             raise ValueError(f"Missing default terrain view: {TERRAIN_DEFAULT}")
-    if not originals and not landscape and not terrain:
+    if not originals and not landscape and not terrain and not gain and not living:
         raise ValueError("No recognized scene JSONs in the bundle")
 
     from playwright.sync_api import sync_playwright
@@ -227,6 +458,10 @@ def check(bundle, browser_path, output, *, require_landscape=False, require_orig
             jobs += [(key, size, _landscape) for key in entries for size in ((1280, 1000), (390, 844))]
             entries = terrain if allow_unavailable else [TERRAIN_DEFAULT] if terrain else []
             jobs += [(key, size, _terrain) for key in entries for size in ((1280, 1000), (390, 844))]
+            if gain:
+                jobs += [(GAIN_KEY, size, _gain) for size in ((1280, 1000), (390, 844))]
+            if living:
+                jobs += [(LIVING_KEY, size, _living) for size in ((1280, 1000), (390, 844))]
             missing = {f"{origin}/{key}/scene.json" for key in (*LANDSCAPE_KEYS, *TERRAIN_KEYS)
                        if key not in landscape and key not in terrain}
             for key, size, verify in jobs:
@@ -241,14 +476,23 @@ def check(bundle, browser_path, output, *, require_landscape=False, require_orig
                     ):
                         errors.append(response.url)
 
+                def request_failed(request):
+                    if key == LIVING_KEY and "/scenes/" in request.url and request.failure == "net::ERR_ABORTED":
+                        return  # Rapid reversals cancel irrelevant prefetches.
+                    errors.append(request.url)
+
                 try:
                     page.on("request", lambda request: requests.append(request.url))
-                    page.on("requestfailed", lambda request: errors.append(request.url))
+                    page.on("requestfailed", request_failed)
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.on("response", response_failed)
+                    if key == LIVING_KEY:
+                        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
                     ready_page(page, f"{origin}/{key}/")
                     if verify is _original:
                         verify(page, key, output)
+                    elif verify is _living:
+                        verify(page, living, size, output)
                     else:
                         verify(page, key, size, output, allow_unavailable)
                     assert not errors and all(url.startswith(origin + "/") for url in requests), (errors, requests)
@@ -267,11 +511,14 @@ def main():
     parser.add_argument("--landscape", action="store_true", help="require the four Phase 7 landscape views")
     parser.add_argument("--terrain", action="store_true", help="require the eight Phase 8 terrain views")
     parser.add_argument("--originals", action="store_true", help="require all seven original exhibits")
+    parser.add_argument("--gain", action="store_true", help="require the Phase 6 directional-adaptation exhibit")
+    parser.add_argument("--living", action="store_true", help="require the Phase 9 Living Terrain exhibit")
     parser.add_argument("--allow-unavailable", action="store_true",
                         help="allow missing terrain or landscape views")
     args = parser.parse_args()
     check(args.bundle, args.browser, args.output, require_landscape=args.landscape,
-          require_originals=args.originals, require_terrain=args.terrain, allow_unavailable=args.allow_unavailable)
+          require_originals=args.originals, require_terrain=args.terrain, require_gain=args.gain,
+          require_living=args.living, allow_unavailable=args.allow_unavailable)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,10 @@ export const terrainKeys = ['acquisition', 'complete'].flatMap(period =>
   ['affine', 'quadratic'].flatMap(degree =>
     ['projection', 'metric'].map(strategy => `terrain-${period}-${degree}-${strategy}`)));
 export const terrainEnd = key => key.split('-')[1] === 'acquisition' ? 200 : 1000;
+export const gainKey = 'directional-adaptation';
+export const livingKey = 'living-terrain';
+export const livingPeriods = ['acquisition', 'complete'];
+export const livingMethods = ['projection', 'metric'];
 export const primaryTrack = scene => scene.tracks.find(t => t.role === 'learner') ?? scene.tracks[0];
 export function sceneSampleTimes(scene) {
   if (scene.clockTimes) return scene.clockTimes;
@@ -103,6 +107,90 @@ export function validateScene(scene) {
   require(scene.captions === undefined || (Array.isArray(scene.captions) && scene.captions.every((c, i) =>
     text(c.text) && Number.isFinite(c.start) && Number.isFinite(c.end) && c.start >= 0 && c.start < c.end && c.end <= 1 &&
     (!i || c.start >= scene.captions[i - 1].end))), 'captions');
+  require(scene.kind === undefined || scene.kind === gainKey, 'unsupported kind');
+  if (scene.kind === gainKey || scene.meta?.sceneKey === gainKey) {
+    const clock = scene.clockTimes, gain = scene.gainResponse;
+    require(scene.kind === gainKey && scene.meta?.sceneKey === gainKey, 'gain exhibit identity');
+    require(clock?.length >= 2 && clock[0] === 0 && clock.at(-1) === 1, 'gain exhibit clock');
+    require(scene.descriptionSections?.length, 'gain exhibit description');
+    require(scene.tracks.length === 3 && scene.tracks.every((track, i) =>
+      track.role === ['teacher', 'scalar', 'matrix'][i] && track.times.length === clock.length &&
+      track.times.every((t, j) => t === clock[j])), 'gain exhibit paired paths');
+    require(Number.isFinite(gain?.radius) && gain.radius > 0, 'gain exhibit scale');
+    const basis = v => Array.isArray(v) && v.length === 2 && v.every(vector);
+    for (const [role, track] of [['scalar', scene.tracks[1]], ['matrix', scene.tracks[2]]]) {
+      require(Array.isArray(gain[role]) && gain[role].length === clock.length - 1 &&
+        gain[role].every((frame, i) => frame && vector(frame.center) &&
+          frame.center.every((v, j) => v === track.points[i][j]) &&
+          basis(frame.reference) && basis(frame.response) && numeric(frame.semiaxes, 2) &&
+          frame.semiaxes[0] >= frame.semiaxes[1] && frame.semiaxes[1] >= 0), `gain exhibit ${role} responses`);
+    }
+  }
+  return scene;
+}
+
+const livingAssert = (condition, name) => {
+  if (!condition) throw new Error(`Invalid Living Terrain: ${name}`);
+};
+const count = value => Number.isSafeInteger(value) && value >= 0;
+const coverage = value => value && count(value.valid) && count(value.eligible) && value.valid <= value.eligible;
+const vector3 = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+export function validateLivingSeries(series) {
+  const entries = new Map();
+  for (const period of livingPeriods) {
+    const data = series?.periods?.[period];
+    livingAssert(Array.isArray(data?.stops) && data.stops.length >= 1 && data.stops.length <= 100, `${period} stops`);
+    const all = [...data.stops, data.affine];
+    all.forEach((stop, i) => {
+      livingAssert(stop?.id === (i === data.stops.length ? 'affine' : String(i).padStart(2, '0')) &&
+        typeof stop.label === 'string' && stop.label.trim(), `${period} stop ${i}`);
+      for (const method of livingMethods) {
+        const id = stop[method];
+        if (method === 'metric' && id === null) continue;
+        livingAssert(id === `${period}-${stop.id}-${method}`, `${period} stop ${stop.id} ${method}`);
+        entries.set(id, {id, period, method, detail: stop.id, index: i, label: stop.label});
+      }
+    });
+  }
+  livingAssert(entries.get(series.default)?.period === 'acquisition' &&
+    entries.get(series.default)?.method === 'projection' && entries.get(series.default)?.detail !== 'affine', 'default');
+  return {series, entries};
+}
+
+export function validateLivingScene(scene, entry) {
+  validateScene(scene);
+  const {meta, clockTimes: times, tracks, fidelity} = scene;
+  livingAssert(meta?.sceneKey === livingKey && meta.period === entry.period && meta.detail === entry.detail &&
+    meta.rendering === entry.method, 'packet identity');
+  livingAssert(times?.length === (entry.period === 'acquisition' ? 201 : 1001) &&
+    times[0] === 0 && times.at(-1) === 1, 'accepted-update clock');
+  livingAssert(scene.descriptionSections?.length, 'description');
+  livingAssert(coverage(fidelity) && [fidelity.reconstruction, fidelity.median, fidelity.p95]
+    .every(value => value === null || Number.isFinite(value)) &&
+    (fidelity.median === null || fidelity.median >= 0) && (fidelity.p95 === null || fidelity.p95 >= 0) &&
+    (fidelity.median === null || fidelity.p95 === null || fidelity.median <= fidelity.p95) &&
+    (fidelity.valid || (fidelity.median === null && fidelity.p95 === null)), 'fidelity');
+  const roles = tracks.map(track => track.role);
+  livingAssert(roles[0] === 'learner' && new Set(roles).size === roles.length &&
+    roles.every(role => ['learner', 'fluid', 'replica'].includes(role)), 'independent trajectory roles');
+  livingAssert(tracks.every(track =>
+    (track.coverage === undefined || coverage(track.coverage)) &&
+    (track.extrapolated === undefined || (Array.isArray(track.extrapolated) &&
+      track.extrapolated.length === track.points.length && track.extrapolated.every(x => typeof x === 'boolean'))) &&
+    (track.hideAfterEnd === undefined || typeof track.hideAfterEnd === 'boolean')), 'trajectory coverage / end');
+  if (scene.surfaceTracks !== undefined) {
+    validateScene({...scene, tracks: scene.surfaceTracks});
+    const fittedRoles = scene.surfaceTracks.map(track => track.role);
+    livingAssert(fittedRoles[0] === 'learner' && new Set(fittedRoles).size === fittedRoles.length &&
+      scene.surfaceTracks.every(track => roles.includes(track.role) && coverage(track.coverage) &&
+        track.hideInGaps === true && track.hideAfterEnd === true &&
+        track.extrapolated?.length === track.points.length && track.extrapolated.every(x => typeof x === 'boolean')),
+    'on-surface trajectories');
+  }
+  const bounds = meta.viewBounds;
+  livingAssert(bounds === undefined || (Array.isArray(bounds) && bounds.length === 2 &&
+    bounds.every(vector3) && bounds[0].every((value, i) => value <= bounds[1][i]) &&
+    bounds[0].some((value, i) => value < bounds[1][i])), 'common display bounds');
   return scene;
 }
 

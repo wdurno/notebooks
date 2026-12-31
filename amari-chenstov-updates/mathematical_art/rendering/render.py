@@ -22,7 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VENDOR = HERE / "vendor"
-ASSETS = ("index.html", "style.css", "scene.js", "viewer.js", "surface.js", "flight.js")
+ASSETS = ("index.html", "style.css", "scene.js", "viewer.js", "surface.js", "flight.js", "living.js")
 THREE = (
     "three/-/three-0.180.0.tgz",
     "ad66d724565ee29a2467277fa84daa5ed0211d6b8d446e9ef29f6bae0cd14144",

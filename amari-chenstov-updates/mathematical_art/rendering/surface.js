@@ -6,11 +6,12 @@ import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import {clamp, primaryTrack, sampleIndex, sceneSampleTimes} from './scene.js';
 
 export const roleColor = {learner: '#ffcb78', teacher: '#fff4d7', replica: '#61c6c1', population: '#c8b2f4',
-  trend: '#d6e3db'};
+  trend: '#d6e3db', fluid: '#f5faf7'};
 const vec = p => new THREE.Vector3(...p);
+const isTerrain = view => view?.startsWith('terrain-') || view?.startsWith('living-terrain-');
 
 function makeSheet(input, toLocal, mask, view) {
-  const terrain = view?.startsWith('terrain-');
+  const terrain = isTerrain(view);
   const [rows, cols] = input.shape;
   const coordinates = input.vertices.map((p, i) => mask && !mask[i] ? new THREE.Vector3() : toLocal(p));
   const indices = [], uv = [], rim = [];
@@ -140,16 +141,20 @@ function makeSheet(input, toLocal, mask, view) {
 }
 
 function makeTrack(track, toLocal, clock, metric) {
-  const positions = [], counts = [0], breaks = new Set(track.breaks ?? []);
+  const positions = [], counts = [0], faded = [], fadedCounts = [0], breaks = new Set(track.breaks ?? []);
   const accepted = track.sampleTimes ?? track.times;
   const points = track.points.map(toLocal);
+  const outside = (i, j = i) => Boolean(track.extrapolated?.[i] || track.extrapolated?.[j]);
   for (let i = 1; i < points.length; i++) {
     if (metric && clock && track.interpolate !== true) {
       const next = sampleIndex(clock, track.times[i - 1] + 1e-12) + 1;
       if (clock[next] < track.times[i] - 1e-12) breaks.add(i);
     }
-    if (!breaks.has(i) && !points[i].equals(points[i - 1])) positions.push(...points[i - 1], ...points[i]);
+    if (!breaks.has(i) && !points[i].equals(points[i - 1])) {
+      (outside(i - 1, i) ? faded : positions).push(...points[i - 1], ...points[i]);
+    }
     counts.push(positions.length / 6);
+    fadedCounts.push(faded.length / 6);
   }
   const color = track.color ?? roleColor[track.role] ?? '#a6bbd5';
   const primary = track.role === 'learner', replica = track.role === 'replica';
@@ -160,43 +165,61 @@ function makeTrack(track, toLocal, clock, metric) {
   body.setPositions(positions.length ? positions : [0, 0, 0, 0, 0, 0]);
   const tipLine = new LineSegmentsGeometry();
   tipLine.setPositions([0, 0, 0, 1, 0, 0]);
+  const fadedBody = track.extrapolated && new LineSegmentsGeometry();
+  const fadedTip = track.extrapolated && new LineSegmentsGeometry();
+  fadedBody?.setPositions(faded.length ? faded : [0, 0, 0, 0, 0, 0]);
+  fadedTip?.setPositions([0, 0, 0, 1, 0, 0]);
   const layers = [
     {width, opacity: opacity * .22, depthFunc: THREE.GreaterDepth, order: 2},
     ...(replica ? [] : [{width: width + 4, opacity: opacity * .14, depthFunc: THREE.LessEqualDepth, order: 3}]),
     {width, opacity, depthFunc: THREE.LessEqualDepth, order: primary ? 5 : 4},
   ];
   for (const layer of layers) {
-    const material = new LineMaterial({color, linewidth: layer.width, opacity: layer.opacity,
-      depthFunc: layer.depthFunc, depthWrite: false, transparent: true});
-    for (const geometry of [body, tipLine]) {
-      const stroke = new LineSegments2(geometry, material);
-      stroke.frustumCulled = false;
-      stroke.renderOrder = layer.order;
-      group.add(stroke);
+    for (const [geometries, factor] of [[[body, tipLine], 1], ...(fadedBody ? [[[fadedBody, fadedTip], .30]] : [])]) {
+      const material = new LineMaterial({color, linewidth: layer.width, opacity: layer.opacity * factor,
+        depthFunc: layer.depthFunc, depthWrite: false, transparent: true});
+      for (const geometry of geometries) {
+        const stroke = new LineSegments2(geometry, material);
+        stroke.frustumCulled = false;
+        stroke.renderOrder = layer.order;
+        group.add(stroke);
+      }
     }
   }
   const head = new THREE.Mesh(new THREE.SphereGeometry(primary ? .029 : replica ? .012 : .021, 12, 8),
     new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false}));
   head.renderOrder = 6;
   group.add(head);
-  function update(progress, stepped, updateTime) {
+  function update(progress, stepped, updateTime, showTrail = true) {
+    const pastEnd = track.hideAfterEnd && progress > track.times.at(-1) + 1e-12;
+    const cursor = sampleIndex(track.times, progress + 1e-12);
+    const inGap = track.hideInGaps && breaks.has(cursor + 1) && progress > track.times[cursor] + 1e-12;
     if (stepped) progress = accepted[sampleIndex(accepted, progress + 1e-12)] ?? -1;
     const i = sampleIndex(track.times, progress + 1e-12);
-    body.instanceCount = i < 0 ? 0 : counts[i];
+    body.instanceCount = i < 0 || !showTrail ? 0 : counts[i];
     tipLine.instanceCount = 0;
-    head.visible = i >= 0 && !(metric && clock && track.interpolate !== true && track.times[i] < updateTime - 1e-12);
+    if (fadedBody) {
+      fadedBody.instanceCount = i < 0 || !showTrail ? 0 : fadedCounts[i];
+      fadedTip.instanceCount = 0;
+    }
+    head.visible = i >= 0 && !pastEnd && !inGap &&
+      !(track.hideInGaps && stepped && track.times[i] < updateTime - 1e-12) &&
+      !(metric && clock && track.interpolate !== true && track.times[i] < updateTime - 1e-12);
     if (i < 0) return i;
     head.position.copy(points[i]);
+    head.material.opacity = opacity * (outside(i) ? .30 : 1);
     if (!stepped && track.interpolate === true && i + 1 < points.length && !breaks.has(i + 1) && progress > track.times[i] && !points[i].equals(points[i + 1])) {
       head.position.lerp(points[i + 1], clamp((progress - track.times[i]) / (track.times[i + 1] - track.times[i])));
-      const values = tipLine.getAttribute('instanceStart').data;
+      const tip = outside(i, i + 1) ? fadedTip : tipLine;
+      const values = tip.getAttribute('instanceStart').data;
       points[i].toArray(values.array, 0); head.position.toArray(values.array, 3);
       values.needsUpdate = true;
-      tipLine.instanceCount = 1;
+      tip.instanceCount = showTrail ? 1 : 0;
+      head.material.opacity = opacity * (outside(i, i + 1) ? .30 : 1);
     }
     return i;
   }
-  return {group, update, head, count: () => body.instanceCount};
+  return {group, update, head, count: () => body.instanceCount + (fadedBody?.instanceCount ?? 0)};
 }
 
 function makeContour(contour, toLocal) {
@@ -220,6 +243,57 @@ function makeContour(contour, toLocal) {
   return {line, update};
 }
 
+function makeGainResponse(series, radius, color, toLocal) {
+  const group = new THREE.Group();
+  const count = 64;
+  const rings = [
+    {field: 'reference', color: '#aebfbd', width: 1.1, opacity: .62},
+    {field: 'response', color, width: 2.35, opacity: .97},
+  ].map(({field, color, width, opacity}, i) => {
+    const geometry = new LineSegmentsGeometry();
+    geometry.setPositions(new Float32Array(6 * count));
+    const line = new LineSegments2(geometry, new LineMaterial({
+      color, linewidth: width, transparent: true, opacity, depthTest: false, depthWrite: false,
+    }));
+    line.frustumCulled = false;
+    line.renderOrder = 7 + i;
+    group.add(line);
+    return {field, line, buffer: geometry.getAttribute('instanceStart').data};
+  });
+  const point = new THREE.Mesh(new THREE.SphereGeometry(.011, 10, 8),
+    new THREE.MeshBasicMaterial({color, depthTest: false, depthWrite: false}));
+  point.renderOrder = 9;
+  group.add(point);
+  let previous, state = null;
+  return {group, get state() { return group.visible ? state : null; },
+    update(index, visible) {
+      const frame = series[index];
+      group.visible = visible && Boolean(frame);
+      if (!group.visible || index === previous) return;
+      previous = index;
+      const {center, semiaxes} = frame;
+      const zero = semiaxes[0] === 0;
+      point.visible = zero;
+      point.position.copy(toLocal(center));
+      for (const {field, line, buffer} of rings) {
+        line.visible = field !== 'response' || !zero;
+        if (!line.visible) continue;
+        const [x, y] = frame[field];
+        const vertices = Array.from({length: count + 1}, (_, i) => {
+          const t = 2 * Math.PI * (i % count) / count;
+          return toLocal(center.map((v, j) => v + radius * (Math.cos(t) * x[j] + Math.sin(t) * y[j])));
+        });
+        for (let i = 0; i < count; i++) {
+          vertices[i].toArray(buffer.array, i * 6);
+          vertices[i + 1].toArray(buffer.array, i * 6 + 3);
+        }
+        buffer.needsUpdate = true;
+      }
+      state = {center: point.position.toArray(), semiaxes, point: zero};
+    },
+  };
+}
+
 function makeContent(input, view) {
   const group = new THREE.Group();
   const mask = input.surfaceMask?.flat();
@@ -227,14 +301,20 @@ function makeContent(input, view) {
   input.vertices.forEach((p, i) => { if (!mask || mask[i]) bounds.expandByPoint(vec(p)); });
   for (const track of input.tracks) for (const p of track.points) bounds.expandByPoint(vec(p));
   for (const loop of input.contour?.points ?? []) for (const p of loop) bounds.expandByPoint(vec(p));
+  if (view?.startsWith('living-terrain-') && input.meta?.viewBounds) {
+    bounds.set(...input.meta.viewBounds.map(vec));
+  }
   const {center, radius} = bounds.getBoundingSphere(new THREE.Sphere());
   const toLocal = p => vec(p).sub(center).multiplyScalar(1 / (radius || 1));
   const sheet = makeSheet(input, toLocal, mask, view);
   const tracks = input.tracks.map(track => makeTrack(track, toLocal, input.clockTimes, view?.endsWith('-metric')));
   const contour = input.contour && makeContour(input.contour, toLocal);
+  const responses = input.gainResponse && input.tracks.slice(1).map(track =>
+    makeGainResponse(input.gainResponse[track.role], input.gainResponse.radius, track.color ?? '#fff', toLocal));
   group.add(sheet.group, ...tracks.map(t => t.group));
   if (contour) group.add(contour.line);
-  return {group, sheet, tracks, contour, opening: toLocal(primaryTrack(input).points[0]), times: sceneSampleTimes(input)};
+  if (responses) group.add(...responses.map(r => r.group));
+  return {group, sheet, tracks, contour, responses, opening: toLocal(primaryTrack(input).points[0]), times: sceneSampleTimes(input)};
 }
 
 function disposeContent(group) {
@@ -264,7 +344,7 @@ export function createSurface(host, redraw, {exportMode = false} = {}) {
     controls.rotateSpeed = .68;
     controls.addEventListener('change', redraw);
   }
-  let input, content, landscape, terrain, right, across, surfaceTriangles;
+  let input, content, landscape, terrain, living, gain, right, across, surfaceTriangles;
   let mode = 'cinematic', progress = 0, w = 0, h = 0;
   function authored() {
     const t = mode === 'cinematic' ? progress * progress * (3 - 2 * progress) : .44;
@@ -285,8 +365,9 @@ export function createSurface(host, redraw, {exportMode = false} = {}) {
     w = host.clientWidth; h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const halfWidth = terrain ? 1.09 * Math.max(1, w / h) : 1.065;
-    const halfHeight = halfWidth * h / w, shift = terrain ? 0 : -halfHeight * .135;
+    const framed = terrain || gain;
+    const halfWidth = framed ? 1.09 * Math.max(1, w / h) : 1.065;
+    const halfHeight = halfWidth * h / w, shift = framed ? 0 : -halfHeight * .135;
     camera.left = -halfWidth; camera.right = halfWidth;
     camera.top = halfHeight + shift; camera.bottom = -halfHeight + shift;
     camera.updateProjectionMatrix();
@@ -297,20 +378,23 @@ export function createSurface(host, redraw, {exportMode = false} = {}) {
     if (mode !== 'free') authored();
     controls.enabled = mode === 'free' && !exportMode;
     renderer.domElement.style.touchAction = controls.enabled ? 'none' : 'pan-y';
-    const {sheet, tracks, contour, times} = content;
+    const {sheet, tracks, contour, responses, times} = content;
     const update = sampleIndex(times, progress + 1e-12);
     const rows = !terrain && input.surfaceReveal && !layers.fullSurface ?
       sampleIndex(input.surfaceReveal, update) + 1 : input.shape[0];
     surfaceTriangles = sheet.update(rows, terrain || layers.sheet);
     tracks.forEach((track, i) => {
-      const replica = input.tracks[i].role === 'replica';
-      track.group.visible = terrain ? layers.trail && (!replica || layers.cyan) : layers.replicas || !replica;
-      track.update(progress, layers.samples, times[update]);
+      const {role} = input.tracks[i];
+      const replica = role === 'replica';
+      track.group.visible = living ? (replica ? layers.cyan : role === 'fluid' ? layers.white : layers.gold) :
+        terrain ? layers.trail && (!replica || layers.cyan) : layers.replicas || !replica;
+      track.update(progress, layers.samples || gain, times[update], !gain || layers[`${role}Trail`]);
     });
     if (contour) {
       contour.line.visible = layers.contour;
       contour.update(layers.samples ? (times[update] ?? -1) : progress);
     }
+    responses?.forEach(response => response.update(update, layers.responses));
     renderer.render(scene, camera);
   }
   if (!exportMode) new ResizeObserver(redraw).observe(host);
@@ -325,15 +409,22 @@ export function createSurface(host, redraw, {exportMode = false} = {}) {
     get surfaceTriangles() { return surfaceTriangles; },
     cameraPosition: () => camera.position.toArray(),
     cameraZoom: () => camera.zoom,
+    cameraTarget: () => controls.target.toArray(),
     heads: () => content.tracks.map(t => t.head.visible && (!terrain || t.group.visible) ? t.head.position.toArray() : null),
     segments: () => content.tracks.map(t => terrain && !t.group.visible ? 0 : t.count()),
-    setScene(value, t, view) {
+    responses: () => content.responses?.map(r => r.state),
+    setScene(value, t, view, {preserveCamera = false} = {}) {
       const replacement = makeContent(value, view);
+      const saved = preserveCamera && mode === 'free' ? {
+        position: camera.position.clone(), target: controls.target.clone(), zoom: camera.zoom,
+      } : null;
       if (content) { scene.remove(content.group); disposeContent(content.group); }
       content = replacement;
       input = value;
-      terrain = view?.startsWith('terrain-');
-      landscape = !terrain && Boolean(view);
+      terrain = isTerrain(view);
+      living = view?.startsWith('living-terrain-');
+      gain = Boolean(input.gainResponse);
+      landscape = !terrain && !gain && Boolean(view);
       progress = t;
       scene.add(content.group);
       camera.up.copy(vec(input.up ?? [0, 0, 1]).normalize());
@@ -341,7 +432,13 @@ export function createSurface(host, redraw, {exportMode = false} = {}) {
       across = new THREE.Vector3().crossVectors(camera.up, right);
       // OrbitControls captures the scene's up axis when constructed.
       resetControls();
-      authored();
+      if (saved) {
+        camera.position.copy(saved.position);
+        controls.target.copy(saved.target);
+        camera.zoom = saved.zoom;
+        camera.updateProjectionMatrix();
+        camera.lookAt(controls.target);
+      } else authored();
       controls.update();
     },
     setMode(value) { if (['free', 'fixed', 'cinematic'].includes(value)) mode = value; },
